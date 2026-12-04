@@ -19,6 +19,7 @@ import (
 	apimemories "huepattl.de/unterlumen/internal/api/memories"
 	apimetadata "huepattl.de/unterlumen/internal/api/metadata"
 	apipeople "huepattl.de/unterlumen/internal/api/people"
+	apirotate "huepattl.de/unterlumen/internal/api/rotate"
 	apisetup "huepattl.de/unterlumen/internal/api/setup"
 	apithings "huepattl.de/unterlumen/internal/api/things"
 	apitimeline "huepattl.de/unterlumen/internal/api/timeline"
@@ -82,6 +83,7 @@ func NewRouter(boundary, startPath, homePath string, webFS fs.FS, serverRole boo
 	browse.Handle(mux, boundary, cache, imageCache, libMgr)
 	apiexport.Handle(mux, boundary, serverRole, jobReg, libMgr)
 	apicrop.Handle(mux, boundary, cache)
+	apirotate.Handle(mux, boundary, cache, libMgr)
 	fileops.Handle(mux, boundary, cache, libMgr)
 	location.Handle(mux, boundary, cache)
 	apimetadata.Handle(mux, boundary, cache, libMgr)

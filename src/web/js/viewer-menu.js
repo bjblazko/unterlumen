@@ -1,5 +1,5 @@
 // viewer-menu.js — the full view's ⋯ menu: the film strip, full screen and
-// the original file, then what an overview does to a selection, done to the
+// the original file, turning the photo, then what an overview does to a selection, done to the
 // photo on screen. A library photo — opened from a
 // library, the filter, the Map, Statistics or the Timeline — can be added to a
 // gallery, exported, renamed, located, shown in Organize and shown in its
@@ -31,7 +31,20 @@ class ViewerMenu {
         const items = [{ id: 'filmstrip', label: t('Film strip (F)'), switch: { on: v.filmStripVisible, labelOn: t('Shown'), labelOff: t('Hidden') }, onChange: (on) => v.setFilmStrip(on) }];
         if (Fullscreen.available()) items.push({ id: 'fullscreen', label: Fullscreen.active() ? t('Leave full screen') : t('Full screen'), onSelect: () => v.toggleFullscreen() });
         items.push({ id: 'download', label: t('Download original'), onSelect: () => v.downloadOriginal() });
+        if (v.canRotate()) items.push('separator', ...this._rotateItems());
         return items;
+    }
+
+    // Turning changes the file, so it is offered only where the photo can be
+    // changed; where it cannot be turned here, the items say why.
+    _rotateItems() {
+        const v = this._viewer;
+        const why = v.rotateUnavailable();
+        return [
+            { id: 'rotate-right', label: t('Rotate right (R)'), onSelect: () => v.rotate(1) },
+            { id: 'rotate-left', label: t('Rotate left (Shift+R)'), onSelect: () => v.rotate(3) },
+            { id: 'rotate-180', label: t('Turn upside down'), onSelect: () => v.rotate(2) },
+        ].map(item => why ? { ...item, disabled: true, title: why } : item);
     }
 
     _libraryItems(ref) {

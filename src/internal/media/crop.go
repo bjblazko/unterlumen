@@ -17,17 +17,30 @@ import (
 // x, y, w, h are fractions [0,1] of the visually-rendered (orientation-applied) image.
 // The original file is not touched until the final atomic rename.
 func CropImage(srcPath string, x, y, w, h float64) error {
+	return editUpright(srcPath, func(img image.Image) (image.Image, error) {
+		return cropRect(img, x, y, w, h)
+	})
+}
+
+// uprightEdit changes a photo's pixels as they are displayed, its
+// orientation already applied.
+type uprightEdit func(image.Image) (image.Image, error)
+
+// editUpright decodes a photo upright, applies edit and writes the result in
+// place of the file with its metadata and orientation 1. Crop and the
+// pixel-turning Rotate share it.
+func editUpright(srcPath string, edit uprightEdit) error {
 	if IsHEIF(srcPath) {
-		return cropHEIF(srcPath, x, y, w, h)
+		return editHEIF(srcPath, edit)
 	}
 	ext := strings.ToLower(filepath.Ext(srcPath))
 	if ext == ".webp" {
-		return cropWebP(srcPath, x, y, w, h)
+		return editWebP(srcPath, edit)
 	}
-	return cropStandard(srcPath, ext, x, y, w, h)
+	return editStandard(srcPath, ext, edit)
 }
 
-func cropStandard(srcPath, ext string, x, y, w, h float64) error {
+func editStandard(srcPath, ext string, edit uprightEdit) error {
 	f, err := os.Open(srcPath)
 	if err != nil {
 		return err
@@ -42,7 +55,7 @@ func cropStandard(srcPath, ext string, x, y, w, h float64) error {
 		img = applyOrientation(img, orientation)
 	}
 
-	cropped, err := cropRect(img, x, y, w, h)
+	cropped, err := edit(img)
 	if err != nil {
 		return err
 	}
@@ -96,7 +109,7 @@ func encodeForCrop(f *os.File, img image.Image, ext string) error {
 	return fmt.Errorf("unsupported format: %s", ext)
 }
 
-func cropWebP(srcPath string, x, y, w, h float64) error {
+func editWebP(srcPath string, edit uprightEdit) error {
 	f, err := os.Open(srcPath)
 	if err != nil {
 		return err
@@ -107,14 +120,14 @@ func cropWebP(srcPath string, x, y, w, h float64) error {
 		return fmt.Errorf("decode WebP: %w", err)
 	}
 
-	// Apply EXIF orientation before cropping, same as cropStandard/cropHEIF —
-	// x/y/w/h are fractions of the visually-rendered image, so an oriented
-	// WebP needs the same display-space correction those paths already do.
+	// Apply EXIF orientation before the edit, same as editStandard/editHEIF —
+	// an edit works on the photo as displayed, so an oriented WebP needs the
+	// same display-space correction those paths already do.
 	if orientation := ExtractOrientation(srcPath); orientation > 1 {
 		img = applyOrientation(img, orientation)
 	}
 
-	cropped, err := cropRect(img, x, y, w, h)
+	cropped, err := edit(img)
 	if err != nil {
 		return err
 	}
@@ -169,9 +182,9 @@ func cropWebP(srcPath string, x, y, w, h float64) error {
 	return os.Rename(tmpPath, srcPath)
 }
 
-func cropHEIF(srcPath string, x, y, w, h float64) error {
+func editHEIF(srcPath string, edit uprightEdit) error {
 	if !CheckSips() {
-		return fmt.Errorf("HEIF crop requires sips (macOS only)")
+		return ErrHEIFNeedsSips
 	}
 
 	// sips --cropOffset uses an ambiguous coordinate space that varies with how the
@@ -196,7 +209,7 @@ func cropHEIF(srcPath string, x, y, w, h float64) error {
 		img = applyOrientation(img, ori)
 	}
 
-	cropped, err := cropRect(img, x, y, w, h)
+	cropped, err := edit(img)
 	if err != nil {
 		return err
 	}
@@ -247,6 +260,10 @@ func cropHEIF(srcPath string, x, y, w, h float64) error {
 
 	return os.Rename(tmpHEICPath, srcPath)
 }
+
+// ErrHEIFNeedsSips means a HEIF photo cannot be changed here: writing HEIF
+// takes macOS's sips.
+var ErrHEIFNeedsSips = fmt.Errorf("changing a HEIF photo needs sips, which only macOS has")
 
 // cropCopyMetadata copies all metadata from srcPath to dstPath using exiftool,
 // excluding dimension tags (which the encoder has already set correctly) and

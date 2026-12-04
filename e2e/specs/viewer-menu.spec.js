@@ -115,7 +115,7 @@ test.describe('Full view menu', () => {
         await expect(page.locator('.viewer')).toBeVisible();
         await page.locator('.viewer .menu-btn').click();
         const ids = await page.locator('.menu .menu-item').evaluateAll(els => els.map(e => e.dataset.id));
-        expect(ids).toEqual(['filmstrip', 'fullscreen', 'download', 'export', 'rename', 'location', 'metadata', 'organize']);
+        expect(ids).toEqual(['filmstrip', 'fullscreen', 'download', 'rotate-right', 'rotate-left', 'rotate-180', 'export', 'rename', 'location', 'metadata', 'organize']);
         await page.locator('.menu .menu-item[data-id="organize"]').click();
         await expect(page.locator('.viewer')).toHaveCount(0);
         await expect(page).toHaveURL(/#organize$/);

@@ -1,6 +1,6 @@
 # arc42 Architecture Documentation — Unterlumen
 
-*Last modified: 2026-11-03*
+*Last modified: 2026-12-04*
 
 ## 1. Introduction and Goals
 
@@ -161,6 +161,7 @@ It explicitly does **not** support image editing, RAW file processing, tagging, 
 | `internal/api/export` | `/api/export/*` handlers; ZIP token store |
 | `internal/api/fileops` | Copy, move, delete, mkdir, rename, recursive-list handlers |
 | `internal/api/location` | Set/remove GPS location handlers |
+| `internal/api/rotate` | `POST /api/rotate`: turn a photo in place, then evict its cache and re-index it in its libraries ([ADR-0065](adr/0065-turning-a-photo.md)) |
 | `internal/api/metadata` | `/api/metadata/read` (what files say, and what a change writes to each) and `/api/metadata/write` (one file per request), then `Manager.MetadataWritten` ([ADR-0060](adr/0060-metadata-editor-named-target-beside-wins.md)) |
 | `internal/metadata` | The metadata editor's fields, one table (`table.go`) naming each field's sidecar property, exiftool tags, NFO element and tag: read with their source (sidecar/NFO before the file's XMP before EXIF before file name), written into the file (exiftool), the XMP sidecar or a video's NFO; the IPTC fields; own fields and their machine tags; date corrections (set the day, shift); the country from the GPS position; `Overlay` for the index and info panel |
 | `internal/places` | The country of a GPS position, offline, from Natural Earth's country borders embedded in the binary (`countries.json.gz`, built by `gen_countries.go`); nothing is sent anywhere |
@@ -188,7 +189,7 @@ It explicitly does **not** support image editing, RAW file processing, tagging, 
 | `internal/birthdays` | The people's birthdays by name, in `people.json` beside `channels.json` (the shared folder), and ages from them ([ADR-0051](adr/0051-faces-onnx-runtime-without-cgo.md)) |
 | `internal/media` cache | `cache_files.go` keeps copies made from photos in a folder per kind (`thumbnails/`, `images/`) under the cache folder; `cache_usage.go` measures, clears and trims them to a limit, least recently used first (Settings → Storage, `/api/storage*`) |
 | `internal/atomicfile` | Changes a file several installations write — sidecars, the birthdays — by writing it whole beside it and renaming, starting over when it changed meanwhile ([ADR-0052](adr/0052-the-index-follows-the-folder.md)) |
-| `internal/media` | Filesystem scanning, EXIF extraction (exif.go), orientation (orientation.go), thumbnail generation (thumbnail.go), export/conversion (export.go), Fujifilm simulations (fujifilm.go), aspect-ratio labels (aspectratio.go), recursive folder stats (folder_stats.go) |
+| `internal/media` | Filesystem scanning, EXIF extraction (exif.go), orientation (orientation.go), crop and turn in place (crop.go, rotate.go; ADR-0065), thumbnail generation (thumbnail.go), export/conversion (export.go), Fujifilm simulations (fujifilm.go), aspect-ratio labels (aspectratio.go), recursive folder stats (folder_stats.go) |
 
 ### 5.3 Level 2 — Frontend Modules
 
@@ -212,7 +213,7 @@ It explicitly does **not** support image editing, RAW file processing, tagging, 
 | `dialog.js` | `Dialog` class — the frame and behaviour of every dialog ([ADR-0033](adr/0033-dialogs-and-places.md)) |
 | `fullscreen.js` | `Fullscreen` — the browser's own full screen for the slideshow and the viewer; a caller leaves only the full screen it entered |
 | `menu.js` | `Menu` class — the ⋯ menu of a place: actions and Toggle switches that need not be on screen, keyboard-owning while open |
-| `viewer.js` | `Viewer` class — full-image display, prev/next navigation; `readOnly` leaves out crop and marking for deletion |
+| `viewer.js` | `Viewer` class — full-image display, prev/next navigation; `readOnly` leaves out crop, turning and marking for deletion; R / Shift+R turn a photo, `Viewer.changedAt` gives changed photos new picture addresses |
 | `viewer-menu.js` | `ViewerMenu` — the full view's ⋯ menu: an overview's actions for the photo on screen, from a `libraryRef` (`{ lib, id }`) or a Folders path; Show in library |
 | `range-slider.js` | `RangeSlider` — two handles on one track, for pointer and keyboard; the library filter's ranges and the Map's time |
 | `map-place.js` | `MapPane` — the Map place: loads `/api/library/geo`, says why nothing is shown, the grey map in the theme's shade, opens photos read-only ([ADR-0039](adr/0039-map-place.md)) |
@@ -370,7 +371,7 @@ This prevents directory traversal attacks regardless of encoding tricks or symli
 
 ### 8.3 Caching
 
-- **Browser caching** — Thumbnail responses use `Cache-Control: no-cache` with ETag/Last-Modified for revalidation. Full-size JPEG/PNG images are served via `http.ServeFile` which sets ETag and Last-Modified automatically. Full-size HEIF conversions use `Cache-Control: private, max-age=3600` with an ETag derived from the file path and modification time, enabling browser-side caching for the duration of a session. In-place edits (crop) append a `?t=<timestamp>` cache-buster to force a fresh fetch.
+- **Browser caching** — Thumbnail responses use `Cache-Control: no-cache` with ETag/Last-Modified for revalidation. Full-size JPEG/PNG images are served via `http.ServeFile` which sets ETag and Last-Modified automatically. Full-size HEIF conversions use `Cache-Control: private, max-age=3600` with an ETag derived from the file path and modification time, enabling browser-side caching for the duration of a session. In-place edits (crop, turn) append a `t=<timestamp>` cache-buster to the photo and to every thumbnail of it in the page, kept per photo for as long as the page is open (`Viewer.changedAt`): a browser reuses an image it showed for the same address within a page whatever the server answers.
 - **In-memory scan cache** — Directory listings are cached in a `sync.Map` keyed by directory path. Entries are invalidated when the directory modification time changes or when a copy/move/delete operation touches the directory. Consistent with [ADR-0002](adr/0002-no-persistence.md) — the cache is purely in-memory and lost on restart. See [ADR-0011](adr/0011-scan-cache-deferred-exif.md).
 - **In-memory image cache** — Full-size HEIF conversions are cached in a thread-safe LRU cache (`ImageCache`, 20 entries) shared by the browse and library handlers. Cache keys are `absPath:mtime_ns` so entries are automatically stale when the source file changes. Avoids re-reading from disk and re-serving large JPEG payloads on repeated access. See [ADR-0022](adr/0022-read-ahead-prefetch.md).
 - **HEIF disk cache** — Converted JPEG data from HEIF/HEIC/HIF files is cached in `$TMPDIR/unterlumen-cache/`. Cache keys include file path, modification time, and purpose (full/preview). Survives restarts but not OS temp cleanup. See [ADR-0004](adr/0004-heif-via-ffmpeg.md).
@@ -447,6 +448,7 @@ See the [ADR directory](adr/) for all recorded decisions:
 - [ADR-0062](adr/0062-statistics-tallies-read-by-their-topic.md) — the newer Statistics views count in summable tallies per group, read only by their topic; one SQL definition serves a count and its click; palette and meaning space as point clouds
 - [ADR-0063](adr/0063-readers-beside-the-writer-and-statistics-read-ahead.md) — each library has read-only connections (mapped) beside its writer; tallies filter `photos p` by status; width, height and place as columns; principal axes from a sample; faces and things counted for their caches; Statistics read ahead after a scan and at start
 - [ADR-0064](adr/0064-memories-without-ratings.md) — Memories are chosen by what photos show (people first, then the rare, one per moment), never by stars; nothing is stored, the day seeds the choice
+- [ADR-0065](adr/0065-turning-a-photo.md) — Turning a photo: a JPEG by its orientation tag, losslessly; PNG, WebP, GIF and HEIF (macOS) by their pixels through Crop's pipeline, with the sidecar's face regions
 
 ## 10. Quality Requirements
 

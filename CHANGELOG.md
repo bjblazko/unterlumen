@@ -6,7 +6,11 @@ All notable changes to this project are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Turn a photo in the viewer.** R turns it right, Shift+R left, and the ⋯ menu has Rotate right, Rotate left and Turn upside down. A JPEG turns without loss: only its orientation tag changes. PNG, WebP, GIF and HEIF have their pixels turned and are written anew, as a crop is — HEIF on a Mac only, where the items say so elsewhere — and the faces marked in the sidecar turn with them. A library shows the turned photo at once. See ADR-0065.
 - **A privacy page for websites.** A website destination's settings have a Privacy notice field beside the imprint. Its Markdown becomes `privacy.html`, linked in the site's head and in the foot of every page, albums and unlisted ones included. Unterlumen writes no text of its own: what the server hosting the site records is the owner's to describe.
+
+### Fixed
+- **Crop in a library changed the wrong file, or none.** The viewer sent the photo's path inside its library, which the server read as a path inside the served folder; now it looks up the photo's file first. A cropped library photo also has a working address again, and a cropped photo opened again in the same page no longer shows the uncropped one from the browser's memory.
 
 ### Changed
 - A website's About, Legal and Privacy pages link each other in their foot, and a page whose text is emptied in the settings is removed at the next publish or rebuild instead of staying on the site.

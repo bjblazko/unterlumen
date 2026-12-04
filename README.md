@@ -47,7 +47,7 @@ Unterlumen follows the system's light or dark setting; Settings can fix one.
 
 #### Viewer
 
-One photo at a time, with the film strip below and its metadata and location beside it. The arrow keys step through the folder; Crop and Delete are one click away.
+One photo at a time, with the film strip below and its metadata and location beside it. The arrow keys step through the folder; Crop and Delete are one click away. R and Shift+R turn a photo saved sideways — a JPEG without loss, by its orientation tag; PNG, WebP and HEIF (on a Mac) have their pixels turned, as Crop does.
 
 ![Viewer with film strip and info panel](doc/screenshots/viewer.webp)
 
@@ -538,6 +538,7 @@ Notes:
 | Space | Toggle selection of focused item |
 | Escape | Close viewer / go up a directory / close the Map's photos column |
 | `I` | Collapse or expand the info panel |
+| `R` / Shift+`R` | In the viewer: turn the photo right / left (also in its ⋯ menu, with Turn upside down) — a JPEG only changes its orientation tag, other formats are written anew |
 | `\` | Collapse or expand the sidebar |
 | Backspace / Delete / Cmd+D | Mark selected files for deletion |
 | Cmd/Ctrl+A | Select all photos and folders in the current pane (in Organize only the photos); in the filter's results, every result, also those not yet loaded |

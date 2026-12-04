@@ -349,6 +349,16 @@ const API = {
         return resp.json();
     },
 
+    async rotate(path, quarters) {
+        const resp = await fetch('/api/rotate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path, quarters }),
+        });
+        if (!resp.ok) throw new Error((await resp.text()).trim());
+        return resp.json();
+    },
+
     async crop(path, x, y, width, height) {
         const resp = await fetch('/api/crop', {
             method: 'POST',

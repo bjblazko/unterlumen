@@ -58,9 +58,9 @@ func buildOrientedWebPFixture(t *testing.T, dir string, rawW, rawH, marker int) 
 	return webpPath
 }
 
-// TestCropWebPAppliesOrientation guards against cropWebP computing the crop
+// TestCropWebPAppliesOrientation guards against editWebP computing the crop
 // rectangle against the raw (un-rotated) pixel buffer instead of the
-// display-oriented one, unlike cropStandard/cropHEIF. A raw image with a
+// display-oriented one, unlike editStandard/editHEIF. A raw image with a
 // marker in its top-left corner and EXIF Orientation=6 (rotate 90 CW for
 // display) puts that marker in the display image's top-right corner; a crop
 // of that display-space region must contain the marker color.
