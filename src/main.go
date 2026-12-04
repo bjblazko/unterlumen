@@ -3,11 +3,11 @@ package main
 import (
 	"context"
 	"embed"
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
 	"log"
-	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -54,10 +54,10 @@ func main() {
 		os.Exit(1)
 	}
 
-	addr := fmt.Sprintf("%s:%d", cfg.bind, cfg.port)
-	log.Printf("Listening on http://%s", addr)
 	handler := guard(srv, cfg.bind)
 	if !cfg.desktop {
+		addr := fmt.Sprintf("%s:%d", cfg.bind, cfg.port)
+		log.Printf("Listening on http://%s", addr)
 		h := newHTTPServer(handler)
 		h.Addr = addr
 		if err := h.ListenAndServe(); err != nil {
@@ -65,7 +65,7 @@ func main() {
 		}
 		return
 	}
-	serveDesktop(addr, handler)
+	serveDesktop(cfg.bind, cfg.port, handler)
 }
 
 // packaged runs the packaging commands, which exit instead of serving:
@@ -287,11 +287,19 @@ func openStores(libDir, channelsDir, absBoundary string) (*library.Manager, *cha
 // serveDesktop serves in a Chrome app window and shuts down when the window
 // closes or on a signal. The port is bound first so Chrome can connect
 // immediately.
-func serveDesktop(addr string, mux http.Handler) {
-	ln, err := net.Listen("tcp", addr)
-	if err != nil {
-		log.Fatalf("Failed to bind %s: %v", addr, err)
+func serveDesktop(host string, port int, mux http.Handler) {
+	ln, addr, err := listenDesktop(host, port)
+	if errors.Is(err, errAlreadyRunning) {
+		log.Printf("Unterlumen already runs on %s; opening a window to it", addr)
+		if _, err := desktop.LaunchApp("http://" + addr); err != nil {
+			log.Fatalf("Failed to open browser: %v", err)
+		}
+		return
 	}
+	if err != nil {
+		log.Fatalf("Failed to bind: %v", err)
+	}
+	log.Printf("Listening on http://%s", addr)
 	srv := newHTTPServer(mux)
 	go func() {
 		if serveErr := srv.Serve(ln); serveErr != nil && serveErr != http.ErrServerClosed {
