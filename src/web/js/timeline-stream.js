@@ -17,7 +17,7 @@ class TimelineStream {
     // load reads the skeleton and says whether it differs from the one held.
     async load() {
         const r = await fetch(this.scope ? `/api/timeline?${this.scope}` : '/api/timeline');
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         const sk = await r.json();
         if (sk.version === this.version && this.count) {
             this._staleReported = null; // a page that heard otherwise may ask again
@@ -88,7 +88,7 @@ class TimelineStream {
             }
             return;
         }
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         const { photos } = await r.json();
         if (version !== this.version) return;
         this._pages.set(p, photos);

@@ -57,7 +57,7 @@ class LibraryPane extends BrowsePane {
             const r = await fetch(
                 `/api/library/${this._libID}/browse?path=${encodeURIComponent(this.path)}`
             );
-            if (!r.ok) throw new Error(await r.text());
+            if (!r.ok) throw new Error(serverText(await r.text()));
             data = await r.json();
         } catch (err) {
             this._loading = false;

@@ -485,7 +485,7 @@ class ExportModal {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...basePayload, ...this._byPathOrID(this._files) }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
 
         let token = null;
         await readEventStream(resp, (evt) => {

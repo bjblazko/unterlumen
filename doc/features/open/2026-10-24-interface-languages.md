@@ -1,6 +1,6 @@
 # Interface in English and German
 
-*Last modified: 2026-10-24*
+*Last modified: 2026-12-04*
 
 ## Summary
 
@@ -49,4 +49,4 @@ recorded in [ADR-0056](../../architecture/adr/0056-languages-things-and-interfac
 - [x] e2e spec: switching to German and back
 - [x] Destinations, Galleries, Publish, Export, batch rename, About, guide and setup in German (0.20.1)
 - [x] The status line's job titles from the server in German (0.20.1); the server's error messages stay English
-- [ ] Error messages from the server in German
+- [x] Error messages from the server in German — the ones a user meets (2026-12-04): `serverText` in `server-text.js` translates whole sentences, patterns with a name, chains "what failed: why" link by link and the system's causes; rare and developer-only messages stay English, the log stays English

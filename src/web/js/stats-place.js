@@ -288,7 +288,7 @@ class StatsPane {
     async _fetch(url, params) {
         const qs = new URLSearchParams(params).toString();
         const r = await fetch(qs ? `${url}?${qs}` : url);
-        if (!r.ok) throw new Error((await r.text()).trim() || r.statusText);
+        if (!r.ok) throw new Error(serverText(await r.text()) || r.statusText);
         return r.json();
     }
 

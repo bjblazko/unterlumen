@@ -11,7 +11,7 @@
 const PublishedGalleryAPI = {
     async list() {
         const r = await fetch('/api/channels/galleries');
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async rename(channelSlug, postID, title, unlisted) {
@@ -22,7 +22,7 @@ const PublishedGalleryAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async remove(channelSlug, postID, deleteRemote) {
@@ -31,12 +31,12 @@ const PublishedGalleryAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ deleteRemote: !!deleteRemote }),
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async movePlan(channelSlug, postID) {
         const r = await fetch(`/api/channels/${encodeURIComponent(channelSlug)}/galleries/${encodeURIComponent(postID)}/move`);
-        if (!r.ok) throw new Error((await r.text()).trim());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async move(channelSlug, postID, to) {
@@ -45,7 +45,7 @@ const PublishedGalleryAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ to }),
         });
-        if (!r.ok) throw new Error((await r.text()).trim());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async checkReachability(targets, onResult) {
@@ -54,7 +54,7 @@ const PublishedGalleryAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ targets }),
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
 
         await readEventStream(r, (evt) => {
             if (!evt.complete) onResult(evt);

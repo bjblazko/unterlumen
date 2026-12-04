@@ -4,7 +4,7 @@ const API = {
     async browse(path = '', sort = 'name', order = 'asc', signal) {
         const params = new URLSearchParams({ path, sort, order });
         const resp = await fetch(`/api/browse?${params}`, signal ? { signal } : undefined);
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -32,7 +32,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ files, destination }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -42,13 +42,13 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ files, destination }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
     async info(path) {
         const resp = await fetch(`/api/info?path=${encodeURIComponent(path)}`);
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -61,28 +61,28 @@ const API = {
     async browseDates(path = '') {
         const params = new URLSearchParams({ path });
         const resp = await fetch(`/api/browse/dates?${params}`);
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
     async browseMeta(path = '') {
         const params = new URLSearchParams({ path });
         const resp = await fetch(`/api/browse/meta?${params}`);
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
     async browseRecursive(path = '') {
         const params = new URLSearchParams({ path });
         const resp = await fetch(`/api/browse/recursive?${params}`);
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
     async browseDirs(path = '') {
         const params = new URLSearchParams({ path });
         const resp = await fetch(`/api/browse/dirs?${params}`);
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -92,7 +92,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ files }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -100,13 +100,13 @@ const API = {
     // shared folder, and saving a new choice.
     async setup() {
         const resp = await fetch('/api/setup');
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
     async setupShared(path) {
         const resp = await fetch(`/api/setup/shared?${new URLSearchParams({ path })}`);
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -114,13 +114,13 @@ const API = {
     // starting to share them through the folder it serves.
     async sharing() {
         const resp = await fetch('/api/setup/sharing');
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
     async share() {
         const resp = await fetch('/api/setup/share', { method: 'POST' });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
     },
 
     async saveSetup(choice) {
@@ -129,7 +129,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(choice),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
     },
 
     // Opens the system's folder dialog on the computer Unterlumen runs on
@@ -141,7 +141,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ prompt }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         const result = await resp.json();
         return result.cancelled ? null : result.path;
     },
@@ -149,12 +149,12 @@ const API = {
     // Installs the missing helper programs and waits until that is done.
     async installTools() {
         const resp = await fetch('/api/tools/install', { method: 'POST' });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
     },
 
     async toolsCheck() {
         const resp = await fetch('/api/tools/check');
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -164,7 +164,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ files }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -174,7 +174,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ files, latitude, longitude }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -186,7 +186,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ files, change }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -197,7 +197,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ file, target, change }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -208,7 +208,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ files, rating }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -218,7 +218,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ path }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -228,7 +228,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ path, name }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -240,7 +240,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ folders }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return (await resp.json()).empty || [];
     },
 
@@ -250,7 +250,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ folders }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -260,7 +260,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ path }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -270,7 +270,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ files, pattern }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -280,7 +280,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ files, pattern }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -291,7 +291,7 @@ const API = {
     // The cache and the data folder, part by part (Settings → Storage).
     async storage() {
         const resp = await fetch('/api/storage');
-        if (!resp.ok) throw new Error((await resp.text()).trim());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -319,7 +319,7 @@ const API = {
             body: JSON.stringify(payload),
             signal,
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -329,13 +329,13 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.blob();
     },
 
     async exportZipDownload(token) {
         const resp = await fetch(`/api/export/zip-download?token=${encodeURIComponent(token)}`);
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.blob();
     },
 
@@ -345,7 +345,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -355,7 +355,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ path, quarters }),
         });
-        if (!resp.ok) throw new Error((await resp.text()).trim());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 
@@ -365,7 +365,7 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ path, x, y, width, height }),
         });
-        if (!resp.ok) throw new Error(await resp.text());
+        if (!resp.ok) throw new Error(serverText(await resp.text()));
         return resp.json();
     },
 };
@@ -429,5 +429,5 @@ function absPathRelativeToBoundary(absPath, boundary) {
 // apiSend sends body as JSON and throws the server's words when it fails.
 async function apiSend(method, url, body) {
     const resp = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!resp.ok) throw new Error((await resp.text()).trim());
+    if (!resp.ok) throw new Error(serverText(await resp.text()));
 }

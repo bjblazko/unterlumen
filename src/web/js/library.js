@@ -22,7 +22,7 @@ function _galleryDateRange(g) {
 // {done, total, current, parent, finished, error}. An error also arrives with
 // `finished`, so it is checked first.
 function showLibraryProgress(activity, p, busyText) {
-    if (p.error) return activity.fail(t('It stopped: {error}', { error: p.error }));
+    if (p.error) return activity.fail(t('It stopped: {error}', { error: serverText(p.error) }));
     if (p.finished) return activity.done(t('Finished. {photos}.', { photos: countText(p.total, 'photo', 'photos') }));
     if (!p.total) return activity.busy(busyText);
     const current = p.current ? (p.parent ? `${p.parent}/${p.current}` : p.current) : '';

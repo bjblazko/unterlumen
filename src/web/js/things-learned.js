@@ -9,7 +9,7 @@ const ThingsLearnedAPI = {
     },
     async undo(lib, thing) {
         const r = await fetch(`/api/library/${encodeURIComponent(lib)}/things/learned/${encodeURIComponent(thing)}`, { method: 'DELETE' });
-        if (!r.ok) throw new Error((await r.text()).trim());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     async past(lib, thing) {
         return thingsJSON(await fetch(`/api/library/${encodeURIComponent(lib)}/things/learned/${encodeURIComponent(thing)}/past`));

@@ -106,7 +106,7 @@ class InfoPanel {
         this.render();
         await this._settle(key, t('Failed to load info'), async () => {
             const r = await fetch(url, { signal: this._newRequest() });
-            if (!r.ok) throw new Error(await r.text());
+            if (!r.ok) throw new Error(serverText(await r.text()));
             const result = await r.json();
             return () => { this.data = result; };
         });

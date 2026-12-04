@@ -1,6 +1,6 @@
 # ADR-0056: Languages — thing names, keywords and the interface
 
-*Last modified: 2026-10-24*
+*Last modified: 2026-12-04*
 
 ## Status
 
@@ -112,3 +112,15 @@ The owner asked for three things:
   move with it, and the test says when one is missing.
 - **Keywords in another language are a sidecar change**, written like every
   other change (ADR-0052). Other programs see them after their next read.
+
+## Amendment 2026-12-04: the server's error messages
+
+The server keeps wording its errors in English, and its log stays English.
+The browser says them again: every API wrapper passes the server's text
+through `serverText` (`src/web/js/server-text.js`), which looks the whole
+sentence up in the word list, then patterns with a name in them, then a
+chain "what failed: why" link by link, then the system's cause at the end
+("permission denied") while the path before it stays. The English sentence
+is the key, as for every other text. What it does not know is shown as the
+server said it; the catalogue holds the messages a user meets, not the ones
+only a malformed request gets.

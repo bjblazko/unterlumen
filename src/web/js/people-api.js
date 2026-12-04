@@ -7,7 +7,7 @@ const PeopleAPI = {
     // Resolves when ONNX Runtime and the models are downloaded and checked.
     async install() {
         const r = await fetch('/api/faces/install', { method: 'POST' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     // Everyone named in any library, put together by name.
     async everyone() {
@@ -27,7 +27,7 @@ const PeopleAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, birthday }),
         });
-        if (!r.ok) throw new Error((await r.text()).trim());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     // What waits for a name in each library: groups, photos to look at.
     async toName() {
@@ -87,7 +87,7 @@ const PeopleAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ faces, person }),
         });
-        if (!r.ok) throw new Error((await r.text()).trim());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     // The unnamed faces that look most like the person of that name, in
     // every library where they are named: [{ ...face, library, person }].
@@ -110,7 +110,7 @@ const PeopleAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ face }),
         });
-        if (!r.ok) throw new Error((await r.text()).trim());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     async forget(lib, person) {
         return peopleJSON(await fetch(`/api/library/${lib}/people/${person}`, { method: 'DELETE' }));
@@ -125,7 +125,7 @@ const PeopleAPI = {
 };
 
 async function peopleJSON(r) {
-    if (!r.ok) throw new Error((await r.text()).trim());
+    if (!r.ok) throw new Error(serverText(await r.text()));
     return r.json();
 }
 

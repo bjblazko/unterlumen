@@ -3,7 +3,7 @@
 const LibraryAPI = {
     async list() {
         const r = await fetch('/api/library/');
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async create(name, description, sourcePath, keywordLanguage) {
@@ -12,17 +12,17 @@ const LibraryAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, description, sourcePath, keywordLanguage }),
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async get(id) {
         const r = await fetch(`/api/library/${id}`);
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async delete(id) {
         const r = await fetch(`/api/library/${id}`, { method: 'DELETE' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     async update(id, name, description, keywordLanguage) {
         const r = await fetch(`/api/library/${id}`, {
@@ -30,7 +30,7 @@ const LibraryAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, description, keywordLanguage })
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     // Sharing a library between installations (ADR-0047): its marker, which
@@ -42,12 +42,12 @@ const LibraryAPI = {
     },
     async setShared(id, shared) {
         const r = await fetch(`/api/library/${id}/share`, { method: shared ? 'PUT' : 'DELETE' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async join(id) {
         const r = await fetch(`/api/library/${id}/join`, { method: 'POST' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async setOrder(ids) {
@@ -56,7 +56,7 @@ const LibraryAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ order: ids })
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     async getSettings() {
         const r = await fetch('/api/settings');
@@ -69,7 +69,7 @@ const LibraryAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(patch)
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async photos(id, { q = '', offset = 0, limit = 100, ...filters } = {}) {
@@ -77,7 +77,7 @@ const LibraryAPI = {
         if (q) params.set('q', q);
         for (const [k, v] of Object.entries(filters)) params.set(k, v);
         const r = await fetch(`/api/library/${id}/photos?${params}`);
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async exifRanges(id) {
@@ -146,20 +146,20 @@ const LibraryAPI = {
         }
         for (const [k, v] of scope) params.append(k, v);
         const r = await fetch(`/api/library/search?${params}`);
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async statistics(ids) {
         const params = ids?.length ? `?ids=${ids.join(',')}` : '';
         const r = await fetch(`/api/library/statistics${params}`);
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     // Deletes the one file at an absolute path the library holds, with its
     // sidecar; a copy elsewhere stays in the index.
     async deleteFile(libID, path) {
         const r = await fetch(`/api/library/${libID}/file?path=${encodeURIComponent(path)}`, { method: 'DELETE' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     // The duplicates in all libraries (ADR-0059): { groups: [{ kind,
@@ -167,19 +167,19 @@ const LibraryAPI = {
     // relation }] }], unanalysed }.
     async duplicates() {
         const r = await fetch('/api/library/duplicates');
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async deletePhoto(libID, photoID) {
         const r = await fetch(`/api/library/${libID}/photo/${photoID}`, { method: 'DELETE' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     // Every located photo of every library: { libraries: [{ id, points:
     // [[photoID, lat, lon, taken, filename], …] }] } (ADR-0039).
     async geo(query = '') {
         const r = await fetch(query ? `/api/library/geo?${query}` : '/api/library/geo');
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     thumbURL(libID, photoID) {
@@ -204,7 +204,7 @@ const LibraryAPI = {
     },
     async getMeta(libID, photoID) {
         const r = await fetch(`/api/library/${libID}/photo/${photoID}/meta`);
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async buildDownload(libID, { photoIDs, channel, recordXMP }) {
@@ -213,7 +213,7 @@ const LibraryAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ photoIDs, channel, recordXMP }),
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.blob();
     },
     async collect(libID, slug, { photoIDs, draftID, postID, title, unlisted, account }) {
@@ -222,7 +222,7 @@ const LibraryAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ photoIDs, draftID, postID, title, unlisted, account }),
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async upsertMeta(libID, photoID, key, value) {
@@ -231,13 +231,13 @@ const LibraryAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ key, value }),
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     async deleteMeta(libID, photoID, key) {
         const r = await fetch(`/api/library/${libID}/photo/${photoID}/meta?key=${encodeURIComponent(key)}`, {
             method: 'DELETE',
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     reindex(id, onProgress, subfolder) { return LibraryAPI._libraryJob(id, 'reindex', onProgress, subfolder); },
     cleanup(id, onProgress, subfolder) { return LibraryAPI._libraryJob(id, 'cleanup', onProgress, subfolder); },
@@ -278,7 +278,7 @@ const LibraryAPI = {
                 : `/api/library/${id}/${action}`;
             fetch(url, { method: 'POST', signal })
                 .then(async r => {
-                    if (!r.ok) { reject(new Error(await r.text())); return; }
+                    if (!r.ok) { reject(new Error(serverText(await r.text()))); return; }
                     await readEventStream(r, (p) => {
                         onProgress(p);
                         return !!p.finished;

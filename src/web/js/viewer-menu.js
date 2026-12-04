@@ -115,7 +115,7 @@ async function readLibraryPhoto(ref) {
     try {
         const [info, libs] = await Promise.all([
             fetch(`/api/library/${ref.lib}/photo/${ref.id}/info`).then(async r => {
-                if (!r.ok) throw new Error(await r.text() || `the server answered ${r.status}`);
+                if (!r.ok) throw new Error(serverText(await r.text()) || `the server answered ${r.status}`);
                 return r.json();
             }),
             LibraryAPI.list(),

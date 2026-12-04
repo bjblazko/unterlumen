@@ -189,7 +189,7 @@ class PublishDialog {
         this._setStep('upload', 'doing');
         try {
             const res = await ChannelAPI.deploy(this._row.channelSlug);
-            if (!res.ok) throw new Error(res.error || t('the upload reported no reason'));
+            if (!res.ok) throw new Error(serverText(res.error) || t('the upload reported no reason'));
             this._setStep('upload', 'done');
             return true;
         } catch (err) {
@@ -245,7 +245,7 @@ class PublishDialog {
         this._el.querySelector('#pub-error')?.setAttribute('hidden', '');
         body.insertAdjacentHTML('beforeend', this._resultHTML(failed, localPath));
         if (failed.length) {
-            body.querySelector('.publish-failed')?.appendChild(Activity.errorList(failed.map(r => r.Error || r.error)));
+            body.querySelector('.publish-failed')?.appendChild(Activity.errorList(failed.map(r => serverText(r.Error || r.error))));
         }
         this._dialog.setActions([{ label: t('Done'), kind: 'primary', id: 'pub-done', onClick: () => this.close() }]);
         body.querySelector('#pub-copy-path').addEventListener('click', () => navigator.clipboard.writeText(localPath));

@@ -50,7 +50,7 @@ async function packOriginals(request) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request),
     });
-    if (!resp.ok) throw new Error(await resp.text());
+    if (!resp.ok) throw new Error(serverText(await resp.text()));
     let token = null;
     let lastError = null;
     await readEventStream(resp, (evt) => {

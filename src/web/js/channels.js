@@ -5,7 +5,7 @@
 const ChannelAPI = {
     async list() {
         const r = await fetch('/api/channels/');
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async create(ch) {
@@ -14,7 +14,7 @@ const ChannelAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(ch),
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async update(slug, ch) {
@@ -23,40 +23,40 @@ const ChannelAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(ch),
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async delete(slug) {
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}`, { method: 'DELETE' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     async rebuildSite(slug) {
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/rebuild-site`, { method: 'POST' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async rebuildAlbumList(slug) {
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/rebuild-album-list`, { method: 'POST' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async rebuildGalleries(slug) {
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/rebuild-galleries`, { method: 'POST' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async path(slug) {
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/path`);
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return (await r.json()).path;
     },
     async reveal(slug) {
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/reveal`, { method: 'POST' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     async galleries(slug) {
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/galleries`);
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async avatarStatus(slug) {
@@ -68,12 +68,12 @@ const ChannelAPI = {
         const fd = new FormData();
         fd.append('file', file);
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/avatar`, { method: 'POST', body: fd });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async deleteAvatar(slug) {
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/avatar`, { method: 'DELETE' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     async logoStatus(slug) {
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/logo`);
@@ -84,38 +84,38 @@ const ChannelAPI = {
         const fd = new FormData();
         fd.append('file', file);
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/logo`, { method: 'POST', body: fd });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async deleteLogo(slug) {
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/logo`, { method: 'DELETE' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     // deployTest and deploy return their JSON body ({ok, error} / {ok, output, error})
     // even when the remote operation itself failed — only a 4xx (bad request, e.g.
     // "channel not found" or "handler is not rsync") throws.
     async deployTest(slug) {
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/deploy/test`, { method: 'POST' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async deploy(slug) {
         const r = await fetch(`/api/channels/${encodeURIComponent(slug)}/deploy`, { method: 'POST' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async listDrafts(slug) {
         const r = await fetch(`/api/channels/${slug}/drafts`);
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
     async deleteDraft(slug, draftID) {
         const r = await fetch(`/api/channels/${slug}/drafts/${draftID}`, { method: 'DELETE' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
     },
     async removeDraftPhoto(slug, draftID, libID, photoID) {
         const r = await fetch(`/api/channels/${slug}/drafts/${draftID}/photos/${libID}/${photoID}`, { method: 'DELETE' });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         return r.status === 204 ? null : r.json();
     },
     async generateStream(slug, draftID, postID, { publishedAt } = {}, onProgress) {
@@ -125,7 +125,7 @@ const ChannelAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ publishedAt }),
         });
-        if (!r.ok) throw new Error(await r.text());
+        if (!r.ok) throw new Error(serverText(await r.text()));
         if (!r.headers.get('content-type')?.includes('text/event-stream')) {
             return r.json();
         }

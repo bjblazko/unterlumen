@@ -43,4 +43,28 @@ test.describe('Languages', () => {
     await expect(select.locator('option')).toHaveText(['English', 'Deutsch']);
     await page.getByRole('button', { name: 'Cancel' }).click();
   });
+
+  // The server says its errors in English; a German interface shows them in
+  // German where it knows them, link by link, and as they are where not.
+  test('the server\'s error messages appear in German', async ({ browser }) => {
+    const ctx = await browser.newContext({ locale: 'de-DE' });
+    const page = await ctx.newPage();
+    await page.goto('/#settings');
+    await page.waitForSelector('#settings-language');
+    const real = await page.evaluate(() => ThingsLearnedAPI.past('no-such-library', 'dog').then(() => 'no error', e => e.message));
+    expect(real).toBe('Die Bibliothek wurde nicht gefunden.');
+    const said = await page.evaluate(() => [
+      'photo not found: abc123',
+      'the sidecar beside the photo could not be written, so nothing was changed: open /Volumes/nas/a.xmp: permission denied',
+      'the gallery cannot move to Fotoshare: it uploads to another host or folder',
+      'something nobody translated',
+    ].map(serverText));
+    expect(said).toEqual([
+      'Foto nicht gefunden: abc123',
+      'Die Sidecar-Datei neben dem Foto ließ sich nicht schreiben, also wurde nichts geändert: open /Volumes/nas/a.xmp: keine Berechtigung',
+      'Die Galerie kann nicht nach Fotoshare umziehen: es lädt auf einen anderen Server oder in einen anderen Ordner hoch.',
+      'something nobody translated',
+    ]);
+    await ctx.close();
+  });
 });

@@ -14,6 +14,6 @@ const MemoriesAPI = {
 };
 
 async function memoriesJSON(r) {
-    if (!r.ok) throw Object.assign(new Error((await r.text()).trim() || r.statusText), { status: r.status });
+    if (!r.ok) throw Object.assign(new Error(serverText(await r.text()) || r.statusText), { status: r.status });
     return r.json();
 }

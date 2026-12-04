@@ -137,8 +137,8 @@ class StatusLine {
     // Puts the job's state into its activity line and returns it in words.
     _describe(job, activity) {
         if (job.error) {
-            activity.fail(t('It stopped: {error}', { error: job.error }));
-            return t('stopped: {error}', { error: job.error });
+            activity.fail(t('It stopped: {error}', { error: serverText(job.error) }));
+            return t('stopped: {error}', { error: serverText(job.error) });
         }
         if (job.finished) {
             const text = job.total > 0

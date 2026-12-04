@@ -181,7 +181,7 @@ class FolderPicker {
         try {
             const params = new URLSearchParams({ path: relPath || '' });
             const resp = await fetch(`${this._disk ? '/api/setup/dirs' : '/api/browse/dirs'}?${params}`);
-            if (!resp.ok) throw new Error(await resp.text());
+            if (!resp.ok) throw new Error(serverText(await resp.text()));
             data = await resp.json();
         } catch (err) {
             body.innerHTML = `<div class="fp-msg fp-msg-error">${t('Could not read this folder: {error}', { error: escapeHtml(err.message) })}</div>`;
