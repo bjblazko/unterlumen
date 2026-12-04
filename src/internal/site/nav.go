@@ -16,6 +16,7 @@ import (
 type NavContext struct {
 	HasAbout     bool
 	HasImprint   bool
+	HasPrivacy   bool
 	ContactEmail string
 	ContactURL   string
 	LogoExists   bool
@@ -51,7 +52,7 @@ func logoExistsAt(siteDir string) bool {
 }
 
 // BuildNavContext constructs a NavContext from channel config and current site state.
-// rootLevel=true uses "assets/logo.jpg" (root index, about, legal); false uses "../../assets/logo.jpg" (album pages).
+// rootLevel=true uses "assets/logo.jpg" (root index, about, legal, privacy); false uses "../../assets/logo.jpg" (album pages).
 func BuildNavContext(ch *channels.Channel, siteDir string, rootLevel bool) NavContext {
 	logoPath := "assets/logo.jpg"
 	if !rootLevel {
@@ -60,6 +61,7 @@ func BuildNavContext(ch *channels.Channel, siteDir string, rootLevel bool) NavCo
 	return NavContext{
 		HasAbout:     ch.SiteAbout != "",
 		HasImprint:   ch.SiteImprint != "",
+		HasPrivacy:   ch.SitePrivacy != "",
 		ContactEmail: ch.SiteContactEmail,
 		ContactURL:   ch.SiteContactURL,
 		LogoExists:   logoExistsAt(siteDir),

@@ -70,6 +70,7 @@ function _readSiteFields(form, type) {
         siteURL:          isOnline ? text('#chf-site-url') : undefined,
         siteAbout:        isSite ? text('#chf-site-about') : undefined,
         siteImprint:      isSite ? text('#chf-site-imprint') : undefined,
+        sitePrivacy:      isSite ? text('#chf-site-privacy') : undefined,
         siteContactEmail: isSite ? text('#chf-site-contact-email') : undefined,
         siteContactURL:   isSite ? text('#chf-site-contact-url') : undefined,
     };
@@ -271,6 +272,11 @@ function _destSiteFieldsetHTML(ch) {
                             <label class="form-label" for="chf-site-imprint">${t('Legal / imprint')}</label>
                             <textarea class="form-input dest-textarea" id="chf-site-imprint" rows="6" placeholder="${t('Responsible for this website:&#10;Your Name&#10;Your Address…')}">${escapeHtml(ch.siteImprint || '')}</textarea>
                             <span class="form-hint">${t('Markdown. Becomes legal.html.')}</span>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="chf-site-privacy">${t('Privacy notice')}</label>
+                            <textarea class="form-input dest-textarea" id="chf-site-privacy" rows="6" placeholder="${t('What the server hosting this site records about visitors, how long it keeps it, and whom to ask…')}">${escapeHtml(ch.sitePrivacy || '')}</textarea>
+                            <span class="form-hint">${t('Markdown. Becomes privacy.html, linked from every page. Unterlumen writes no text of its own: only you know what your server logs.')}</span>
                         </div>
                         <div class="dest-grid">
                             <div class="form-field">

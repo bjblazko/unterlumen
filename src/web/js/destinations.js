@@ -176,7 +176,7 @@ class DestinationsPane {
             scale: { mode: 'max_dim', maxDimension: 'width', maxValue: 1920 },
             handler: '', handlerConfig: {}, accounts: [],
             galleryExport: false, siteExport: false, siteTitle: '', siteTheme: 'light', siteURL: '',
-            siteAbout: '', siteImprint: '', siteContactEmail: '', siteContactURL: '',
+            siteAbout: '', siteImprint: '', sitePrivacy: '', siteContactEmail: '', siteContactURL: '',
             outputMode: '', outputPath: '',
         };
         const type = isNew ? 'share' : destinationType(ch);

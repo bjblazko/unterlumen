@@ -374,7 +374,7 @@ func rebuildAlbumZip(album *site.Album, albumDir string) string {
 	return "photos.zip"
 }
 
-// writeSitePages regenerates the site index, about, imprint, robots.txt and,
+// writeSitePages regenerates the site index, about, imprint, privacy, robots.txt and,
 // with a site URL, the sitemap from the whole album register.
 func writeSitePages(ch *channels.Channel, siteDir string, albums []site.Album) error {
 	rootNav := site.BuildNavContext(ch, siteDir, true)
@@ -384,6 +384,7 @@ func writeSitePages(ch *channels.Channel, siteDir string, albums []site.Album) e
 	}
 	site.GenerateAboutPage(siteDir, ch, site.AvatarExistsAt(siteDir), rootNav) //nolint:errcheck
 	site.GenerateImprintPage(siteDir, ch, rootNav)                             //nolint:errcheck
+	site.GeneratePrivacyPage(siteDir, ch, rootNav)                             //nolint:errcheck
 	site.GenerateRobotsTxt(siteDir, ch.SiteURL)                                //nolint:errcheck
 	if ch.SiteURL != "" {
 		site.GenerateSitemap(siteDir, albums, ch.SiteURL) //nolint:errcheck

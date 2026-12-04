@@ -160,7 +160,7 @@ Tools for a selection: rename from EXIF tokens with a live preview, export to JP
 
 **Your photos, on your own website.** Photos you collect for a destination become galleries, and Publish turns them into static HTML on your own webspace:
 
-- **A complete website** — many albums with an index, navigation and a sitemap, growing with every gallery you publish, and found by search engines.
+- **A complete website** — many albums with an index, navigation and a sitemap, growing with every gallery you publish, and found by search engines. Its About, Legal (imprint) and Privacy pages are written by you in the destination's settings, in Markdown; each appears, linked from every page, only once it has text. Unterlumen writes no privacy text of its own: only you know what your server logs.
 - **Share links** — one gallery per link under an unguessable address, not indexed, for sending to family and friends.
 - **Files** — the photos sized for a platform such as Instagram, in a folder, to post by hand.
 

@@ -33,6 +33,7 @@ type Channel struct {
 	SiteURL          string             `json:"siteURL,omitempty"`          // optional base URL e.g. "https://example.com"; enables canonical, OG, sitemap
 	SiteAbout        string             `json:"siteAbout,omitempty"`        // markdown text for about page; generates about.html when non-empty
 	SiteImprint      string             `json:"siteImprint,omitempty"`      // markdown text for legal/imprint page; generates legal.html when non-empty
+	SitePrivacy      string             `json:"sitePrivacy,omitempty"`      // markdown text for the privacy page; generates privacy.html when non-empty
 	SiteContactEmail string             `json:"siteContactEmail,omitempty"` // shown in footer of every site page
 	SiteContactURL   string             `json:"siteContactURL,omitempty"`   // shown in footer of every site page
 

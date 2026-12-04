@@ -1,9 +1,15 @@
 # Changelog
 
-*Last modified: 2026-11-15*
+*Last modified: 2026-12-04*
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+
+### Added
+- **A privacy page for websites.** A website destination's settings have a Privacy notice field beside the imprint. Its Markdown becomes `privacy.html`, linked in the site's head and in the foot of every page, albums and unlisted ones included. Unterlumen writes no text of its own: what the server hosting the site records is the owner's to describe.
+
+### Changed
+- A website's About, Legal and Privacy pages link each other in their foot, and a page whose text is emptied in the settings is removed at the next publish or rebuild instead of staying on the site.
 
 ## [0.25.3] - 2026-11-15
 
