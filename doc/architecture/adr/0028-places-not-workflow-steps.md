@@ -1,6 +1,6 @@
 # ADR-0028: Places, not workflow steps
 
-*Last modified: 2026-09-23*
+*Last modified: 2026-12-04*
 
 ## Status
 
@@ -35,7 +35,7 @@ Rules:
 - **The sidebar collapses** to an icon rail with `\`, the info panel with `I`. Both states are remembered client-side ([ADR-0012](0012-client-side-settings.md)).
 - **`#mode-*` IDs and the number shortcuts 1–6 stay**, so existing e2e selectors and muscle memory keep working.
 - The `clip-path` chevrons, the completed/future step styling and the directional slide animation are removed.
-- On phones the same places are reachable from a bottom tab bar with the same `href`s; the phone scope itself is specified in the [redesign feature doc](../../features/open/2026-09-23-rams-redesign.md).
+- On phones the same places are reachable from a bottom tab bar with the same `href`s; the phone scope itself is specified in the [redesign feature doc](../../features/done/2026-09-23-rams-redesign.md).
 
 ## Consequences
 
