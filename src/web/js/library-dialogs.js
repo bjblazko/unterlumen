@@ -44,10 +44,10 @@ class LibraryDialogs {
                 <div class="library-dialog-field">
                     <span class="library-dialog-label">${t('Maintenance')}</span>
                     <div class="lib-maint-actions" id="lib-edit-maint-actions">
-                        <button class="btn btn-sm" data-maint="match">${t('Match with the folder')}</button>
+                        <button class="btn btn-sm" data-maint="match">${t('Update')}</button>
                         <button class="btn btn-sm" data-maint="again">${t('Read everything again…')}</button>
                     </div>
-                    <span class="form-hint">${t('Matching with the folder adds new photos, drops those whose files are gone and makes missing previews; a photo moved or renamed inside the folder keeps what is known of it. Reading everything again reads every photo anew — details, previews, colours and faces — for when they look wrong; it takes as long as the first scan.')}</span>
+                    <span class="form-hint">${t('Update adds new photos, drops those whose files are gone and makes missing previews — after copying or deleting files in the Finder, say; a photo moved or renamed inside the folder keeps what is known of it. Reading everything again reads every photo anew — details, previews, colours and faces — for when they look wrong; it takes as long as the first scan.')}</span>
                     <p class="lib-maint-confirm" hidden>${t('Read every photo of {name} again? This takes as long as its first scan; the library stays usable meanwhile.', { name: escapeHtml(lib.name) })}
                         <button class="btn btn-sm" data-maint-confirm="no">${t('Cancel')}</button>
                         <button class="btn btn-sm" data-maint-confirm="yes">${t('Read everything again')}</button></p>

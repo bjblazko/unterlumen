@@ -74,7 +74,7 @@ test.describe('Library scan operations', () => {
 
     // ── Library card UI ──────────────────────────────────────────────────────
 
-    test('library row offers Match with the folder and the indexed date', async ({ page }) => {
+    test('library row offers Update and the indexed date', async ({ page }) => {
         await page.goto('/#folders');
         await waitForAppReady(page);
         await page.locator('#mode-library').click();
@@ -83,7 +83,7 @@ test.describe('Library scan operations', () => {
         const card = page.locator('.library-card', { hasText: 'E2E Scan Ops' });
         await expect(card).toBeVisible({ timeout: 8_000 });
 
-        await expect(card.locator('.lib-match')).toContainText('Match with the folder');
+        await expect(card.locator('.lib-match')).toContainText('Update');
         await expect(card.locator('.library-card-indexed')).toContainText('Indexed');
 
         // The rarer maintenance runs are not on the row any more.
@@ -109,14 +109,14 @@ test.describe('Library scan operations', () => {
 
         const actions = dialog.locator('#lib-edit-maint-actions');
         // Two runs cover what six buttons did (ADR-0053).
-        await expect(actions.locator('[data-maint]')).toHaveText(['Match with the folder', 'Read everything again…']);
+        await expect(actions.locator('[data-maint]')).toHaveText(['Update', 'Read everything again…']);
 
         await dialog.locator('#lib-edit-cancel').click();
     });
 
     // ── Scanning the folder you have open ────────────────────────────────────
 
-    test('a library folder offers Match with the folder in its ⋯ menu', async ({ page }) => {
+    test('a library folder offers Update in its ⋯ menu', async ({ page }) => {
         await page.goto('/#folders');
         await waitForAppReady(page);
         await page.locator('#mode-library').click();
@@ -127,17 +127,17 @@ test.describe('Library scan operations', () => {
         await page.waitForSelector('#lib-pane', { timeout: 8_000 });
 
         await page.locator('#lib-pane .menu-btn').click();
-        await expect(page.locator('.menu [data-id="match"]')).toHaveText('Match with the folder');
+        await expect(page.locator('.menu [data-id="match"]')).toHaveText('Update');
         // A library is already a library.
         await expect(page.locator('.menu [data-id="make-library"]')).toHaveCount(0);
     });
 });
 
-// Match with the folder, on a library's row, does what it does in Edit
+// Update, on a library's row, does what it does in Edit
 // library: a photo deleted outside the app (Finder, a shell) leaves the
 // index, and one renamed outside keeps its place in it. The row's button
 // once only added new photos, so a deleted photo stayed.
-test.describe('Match with the folder', () => {
+test.describe('Update', () => {
     const FOLDER = 'e2e-match-folder';
     let libID;
 

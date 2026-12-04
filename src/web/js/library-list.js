@@ -95,7 +95,7 @@ class LibraryList {
                 ${lib.description ? `<span class="library-card-desc">${escapeHtml(lib.description)}</span>` : ''}
             </button>
             <div class="library-card-actions">
-                <button class="btn btn-sm lib-match">${t('Match with the folder')}</button>
+                <button class="btn btn-sm lib-match">${t('Update')}</button>
                 <span class="library-card-indexed">${lib.lastIndexed ? t('Indexed {day}', { day: formatDay(lib.lastIndexed) }) : t('Never indexed')}</span>
             </div>`;
     }

@@ -782,7 +782,7 @@ class BrowsePane {
             items.push({ id: 'make-library', label: t('Make library…'), onSelect: () => this._runFolderTool('make-library') });
         }
         if (App.mode === 'library') {
-            items.push({ id: 'match', label: t('Match with the folder'), onSelect: () => this._runFolderTool('lib-match') });
+            items.push({ id: 'match', label: t('Update'), onSelect: () => this._runFolderTool('lib-match') });
         }
         return items;
     }

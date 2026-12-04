@@ -1010,10 +1010,10 @@ const App = {
     _runLibraryTool(tool, path, onDone) {
         const lib = this._libraryTab?.currentLibrary;
         if (!lib) { if (onDone) onDone(); return; }
-        const { label, run } = LIBRARY_TOOLS[tool];
+        const { says, run } = LIBRARY_TOOLS[tool];
         // The run can take minutes, so its progress lives in the status
         // line at the foot of the sidebar, which stays while you move on.
-        App.showToast(`${label} this folder. Progress shows at the foot of the sidebar.`);
+        App.showToast(`${says} ${t('The status line at the foot of the sidebar shows how far it is.')}`);
         const onProgress = (p) => {
             if (p.finished && onDone) onDone();
         };
@@ -1024,14 +1024,14 @@ const App = {
     },
 };
 
-// The library jobs a folder's menu can start: what the toast calls them and
-// the LibraryAPI method that runs them.
+// The library jobs a folder's menu can start: what the toast says, a whole
+// sentence each, and the LibraryAPI method that runs them.
 const LIBRARY_TOOLS = {
-    'lib-match':         { label: t('Matching the index with'), run: 'matchFolder' },
-    'lib-reindex':       { label: t('Indexing'), run: 'reindex' },
-    'lib-cleanup':       { label: t('Checking'), run: 'cleanup' },
-    'lib-regen-missing': { label: t('Generating missing previews for'), run: 'regenMissingPreviews' },
-    'lib-rebuild-all':   { label: t('Rebuilding the previews of'), run: 'rebuildAllPreviews' },
+    'lib-match':         { says: t('This folder is being updated.'), run: 'matchFolder' },
+    'lib-reindex':       { says: t('This folder is being read again.'), run: 'reindex' },
+    'lib-cleanup':       { says: t('This folder is being checked.'), run: 'cleanup' },
+    'lib-regen-missing': { says: t('The missing previews of this folder are being made.'), run: 'regenMissingPreviews' },
+    'lib-rebuild-all':   { says: t('The previews of this folder are being made anew.'), run: 'rebuildAllPreviews' },
 };
 
 document.addEventListener('DOMContentLoaded', () => App.init());
