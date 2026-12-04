@@ -34,6 +34,20 @@ const PublishedGalleryAPI = {
         if (!r.ok) throw new Error(await r.text());
         return r.json();
     },
+    async movePlan(channelSlug, postID) {
+        const r = await fetch(`/api/channels/${encodeURIComponent(channelSlug)}/galleries/${encodeURIComponent(postID)}/move`);
+        if (!r.ok) throw new Error((await r.text()).trim());
+        return r.json();
+    },
+    async move(channelSlug, postID, to) {
+        const r = await fetch(`/api/channels/${encodeURIComponent(channelSlug)}/galleries/${encodeURIComponent(postID)}/move`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ to }),
+        });
+        if (!r.ok) throw new Error((await r.text()).trim());
+        return r.json();
+    },
     async checkReachability(targets, onResult) {
         const r = await fetch('/api/channels/galleries/reachability', {
             method: 'POST',
@@ -484,6 +498,101 @@ ${this._detailPanelHTML(row, ch, state, canEditVisibility)}
         this._wireVisibility(row, canEditVisibility);
         this._renderDangerZone(row, state);
         this._renderPendingPhotos(row);
+        this.container.querySelector('#gal-move')?.addEventListener('click', () => this._openMove(row));
+        if (this._afterMove) this._showAfterMove(row);
+    }
+
+    /* --- Moving to another destination --- */
+
+    // A share-link gallery moves to a destination that uploads to the same
+    // place, which keeps its address; the others are listed with the reason.
+    async _openMove(row) {
+        let plan;
+        try {
+            plan = await PublishedGalleryAPI.movePlan(row.channelSlug, row.postID);
+        } catch (err) {
+            this._showDetailError(t('Could not read where this gallery can move: ') + err.message);
+            return;
+        }
+        const dlg = new Dialog({
+            title: t('Move "{gallery}"', { gallery: galleryTitle(row) }),
+            subtitle: t('From {destination}', { destination: this._channelBySlug(row.channelSlug)?.name || row.channelName }),
+            body: this._moveBodyHTML(row, plan),
+            actions: [
+                { label: t('Cancel'), value: null },
+                { id: 'gal-move-confirm', label: t('Move'), kind: 'primary', disabled: true, onClick: (d) => this._move(d, row) },
+            ],
+        });
+        const el = dlg.open();
+        el.querySelectorAll('input[name="gal-move-to"]').forEach(input => input.addEventListener('change', () => {
+            el.querySelector('#gal-move-confirm').disabled = false;
+        }));
+    }
+
+    _moveBodyHTML(row, plan) {
+        const choices = plan.targets.length === 0
+            ? `<p>${t('There is no other destination.')}</p>`
+            : `<div class="gal-move-choices">${plan.targets.map(tg => `
+                <label class="dest-choice">
+                    <input type="radio" name="gal-move-to" value="${escapeHtml(tg.slug)}" ${tg.reason ? 'disabled' : ''}>
+                    <span><strong>${escapeHtml(tg.name)}</strong>${tg.reason ? `<span>${escapeHtml(t('Not possible: {reason}.', { reason: t(tg.reason) }))}</span>` : ''}</span>
+                </label>`).join('')}</div>`;
+        const drafts = plan.drafts > 0 ? ' ' + t('The photos waiting to be added go with it.') : '';
+        return `
+            <p>${t('Its link stays {url}: the files are already where the other destination uploads. Nothing is uploaded or deleted on the host.', { url: `<span class="gal-detail-url">${escapeHtml(row.url || row.postID)}</span>` })}</p>
+            ${choices}
+            <p class="form-hint">${t('The gallery\'s folder moves, and the records of its {photos} name the new destination.', { photos: countText(plan.photos, 'photo') })}${drafts}</p>`;
+    }
+
+    async _move(dlg, row) {
+        const to = dlg.el.querySelector('input[name="gal-move-to"]:checked')?.value;
+        if (!to) return;
+        const btn = dlg.el.querySelector('#gal-move-confirm');
+        const restore = Activity.button(btn, t('Moving…'));
+        try {
+            const result = await PublishedGalleryAPI.move(row.channelSlug, row.postID, to);
+            dlg.close(result);
+            this._afterMove = { from: row.channelSlug, result };
+            this._checks.delete(row.rowKey);
+            this.openGallery(to, row.postID);
+        } catch (err) {
+            restore();
+            dlg.setNote(t('Could not move it: {err}', { err: err.message }), 'error');
+        }
+    }
+
+    // After a move: whether the link still answers, photos that could not be
+    // reached from here, and a destination left empty, which is the owner's
+    // to delete.
+    _showAfterMove(row) {
+        const { from, result } = this._afterMove;
+        this._afterMove = null;
+        const source = this._channelBySlug(from);
+        const notes = [];
+        if (result.photosNotReached > 0) {
+            notes.push(escapeHtml(t('{photos} could not be reached from here; their sidecars still name {destination}.', { photos: countText(result.photosNotReached, 'photo'), destination: source?.name || from })));
+        }
+        if (result.sourceEmpty && source) {
+            notes.push(`${escapeHtml(t('{destination} has no galleries left.', { destination: source.name }))} <a class="gal-move-source" href="#destinations">${escapeHtml(t('Open it to delete it'))}</a>`);
+        }
+        if (notes.length) {
+            const el = document.createElement('p');
+            el.className = 'gal-move-note';
+            el.innerHTML = notes.join(' ');
+            this.container.querySelector('.gal-detail-main')?.prepend(el);
+            el.querySelector('.gal-move-source')?.addEventListener('click', (e) => { e.preventDefault(); App.showDestination(from); });
+        }
+        this._startReachabilityCheck([row], { force: true }).then(() => {
+            if (this._openRowKey === row.rowKey) this._renderDetailState(row);
+        });
+    }
+
+    // The state line again, once a check has answered.
+    _renderDetailState(row) {
+        const line = this.container.querySelector('.gal-detail-state-line');
+        if (!line) return;
+        const ch = this._channelBySlug(row.channelSlug);
+        line.textContent = galleryStateLine(row, ch, galleryState(row, ch), this._checks.get(row.rowKey));
     }
 
     // The way back and the gallery's name; its photos and its page, once it
@@ -554,6 +663,12 @@ ${this._detailPanelHTML(row, ch, state, canEditVisibility)}
                             <dt>${t('Destination')}</dt><dd>${escapeHtml(ch?.name || row.channelName)}</dd>
                             <dt>${t('Type')}</dt><dd>${escapeHtml(this._destinationType(ch))}</dd>
                         </dl>
+                        ${row.galleryExport && !ch?.siteExport && state.key !== 'draft' ? `
+                        <div class="form-field">
+                            <span class="form-label">${t('Move')}</span>
+                            <button class="btn btn-sm gal-move-btn" id="gal-move">${t('Move to another destination…')}</button>
+                            <span class="form-hint">${t('To a destination that uploads to the same place, so the shared link stays the same.')}</span>
+                        </div>` : ''}
                         <div class="gal-detail-danger" id="gal-danger"></div>
                     </aside>`;
     }

@@ -175,7 +175,7 @@ It explicitly does **not** support image editing, RAW file processing, tagging, 
 | `internal/api/timeline` | `/api/timeline` (skeleton: a day and an aspect ratio per photo) and `/api/timeline/photos` (details by index range, 409 when the stream changed) |
 | `internal/memories` | Memories: on this day in earlier years, a trip, a person, this month back then and rediscovered photos, chosen without stars — eligibility, moments, people first, then rarity, seeded by the day ([ADR-0064](adr/0064-memories-without-ratings.md)) |
 | `internal/api/memories` | `/api/memories` (the overview of a day) and `/api/memories/detail` (one memory: its picks and all its photos) |
-| `internal/api/publish` | Publishing: drafts, generating galleries and sites (SSE), rebuilding them, the published-galleries overview, reachability, deploy stamps; taking a photo off a destination |
+| `internal/api/publish` | Publishing: drafts, generating galleries and sites (SSE), rebuilding them, the published-galleries overview, reachability, deploy stamps; taking a photo off a destination; moving a share-link gallery to a destination with the same address (`gallery_move.go`) |
 | `internal/jobs` | Register of long-running work (scans, adding copied or moved files to an index, exports, publishing, rebuilds, deploys) with merging subscriptions ([ADR-0036](adr/0036-activity-and-progress.md)) |
 | `internal/api/jobs` | `/api/jobs/stream` (SSE) and `Track`, which reports request-long work to the register |
 | `internal/api/sse` | Opens a server-sent event stream and writes JSON data events; used by every streaming handler |

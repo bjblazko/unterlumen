@@ -1,6 +1,6 @@
 # Move gallery to…
 
-*Last modified: 2026-09-23*
+*Last modified: 2026-12-04*
 
 ## Summary
 
@@ -78,22 +78,47 @@ so moving one *does* change its URL.
 
 ## Acceptance Criteria
 
-- [ ] "Move to…" appears in gallery detail for `galleryExport` albums only,
+- [x] "Move to…" appears in gallery detail for `galleryExport` albums only,
       and lists only destinations with the same `remotePath` and handler,
       with a reason shown for the ineligible ones.
-- [ ] After a move the public URL is unchanged and the gallery still resolves
+- [x] After a move the public URL is unchanged and the gallery still resolves
       (verified by the post-move reachability check).
-- [ ] `gallery.json` of both channels, the output folder, the
+- [x] `gallery.json` of both channels, the output folder, the
       `built:<slug>:<postID>` meta keys and the XMP sidecars all name the new
       slug; nothing still names the old one.
-- [ ] A pending draft for the moved album follows it, keeping its
+- [x] A pending draft for the moved album follows it, keeping its
       `Target.PostID`.
-- [ ] A source destination left with no galleries offers deletion but is
+- [x] A source destination left with no galleries offers deletion but is
       never deleted automatically.
-- [ ] Re-indexing ("Rebuild metadata") after a move does not reintroduce the
+- [x] Re-indexing ("Rebuild metadata") after a move does not reintroduce the
       old slug.
 - [ ] The five `fotos.boewingnoebel.de` channels can be merged into one
-      destination, and every previously shared link still works.
-- [ ] Go tests cover the statefile and meta-key rewrite, including the
+      destination, and every previously shared link still works. *(Owner:
+      on the real installation.)*
+- [x] Go tests cover the statefile and meta-key rewrite, including the
       "last album leaves the channel" case; an e2e spec covers the move flow.
-- [ ] CHANGELOG entry under Unreleased.
+- [x] CHANGELOG entry under Unreleased.
+
+## Outcome (2026-12-04)
+
+Built after ADR-0035 and ADR-0048 changed what a gallery is made of, so the
+table above is now:
+
+- **Folder** `<output>/A/<postID>/` with its `gallery.json` moves to B's
+  output folder (rename, or copy then remove across disks). A share-link
+  gallery is not in the album register; that is the website's.
+- **Sidecars** are the truth for publications: `media.MovePublication`
+  rewrites the album's record, and every library's `built:` keys are derived
+  again from the sidecar (`Store.ApplySidecarPublications`), so a re-index
+  cannot bring the old destination back.
+- **Drafts** for the album move with `DraftStore.MoveDraft`, and their
+  photos' `pending:` keys with them.
+- **Where**: a *Move* field in the gallery page's panel opens a dialog
+  (ADR-0033: one decision about what is on screen). Eligible: share-link
+  destination, same handler, for rsync the same host, port and remote folder,
+  and the same public base address. The reachability check runs after.
+- **Order**: folder first, then sidecars and keys, then drafts — the address
+  answers throughout. The dry run is the dialog's count of photos and the
+  note about waiting photos.
+
+Left to the owner: merging the five real destinations.

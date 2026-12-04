@@ -5784,6 +5784,30 @@ body.slideshow-active .shell.sidebar-collapsed { grid-template-columns: minmax(0
     border-top: 1px solid var(--line);
 }
 
+/* --- Gallery move --- */
+
+.gal-move-choices {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-3) 0;
+}
+
+.gal-move-choices .dest-choice:has(input:disabled) {
+    cursor: default;
+    color: var(--fg-3);
+    border-color: var(--line);
+}
+
+.gal-move-btn { align-self: flex-start; }
+
+.gal-move-note {
+    font-size: var(--text-sm);
+    color: var(--fg-2);
+    margin-bottom: var(--space-3);
+}
+
+.gal-move-note a { color: var(--fg); }
+
 .gal-danger-question {
     font-size: var(--text-sm);
     color: var(--fg-2);

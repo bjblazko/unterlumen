@@ -210,6 +210,38 @@ func (s *DraftStore) Delete(slug, draftID string) error {
 	return s.writeLocked(slug, filtered)
 }
 
+// MoveDraft moves one draft from destination from to destination to, as
+// it is, for a gallery that moved between them. It is written to to before
+// it leaves from, so an interruption leaves it in both rather than in none.
+func (s *DraftStore) MoveDraft(from, to, draftID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	src, err := s.loadLocked(from)
+	if err != nil {
+		return err
+	}
+	dst, err := s.loadLocked(to)
+	if err != nil {
+		return err
+	}
+	kept := src[:0]
+	var moving *Draft
+	for _, d := range src {
+		if d.ID == draftID {
+			moving = d
+		} else {
+			kept = append(kept, d)
+		}
+	}
+	if moving == nil {
+		return fmt.Errorf("draft %s not found in %s", draftID, from)
+	}
+	if err := s.writeLocked(to, append(dst, moving)); err != nil {
+		return err
+	}
+	return s.writeLocked(from, kept)
+}
+
 // RekeyLibrary points every draft photo of library oldID at newID, for a
 // library that joined a shared library and took its ID (ADR-0047).
 func (s *DraftStore) RekeyLibrary(oldID, newID string) error {

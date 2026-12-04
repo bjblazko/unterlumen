@@ -43,6 +43,17 @@ func publicationKeys(pubs []media.Publication) map[string]string {
 	return keys
 }
 
+// ApplySidecarPublications makes the photo's built: keys what the sidecar
+// beside absPath records now, after a change to its publications that did
+// not come from a scan.
+func (s *Store) ApplySidecarPublications(photoID, absPath string) error {
+	pubs, err := media.ReadSidecar(absPath)
+	if err != nil {
+		return err
+	}
+	return s.replaceBuiltMeta(photoID, publicationKeys(pubs))
+}
+
 func stamp(p media.Publication) string { return p.PublishedAt.UTC().Format(time.RFC3339) }
 
 // replaceBuiltMeta makes the photo's built: keys exactly want: a gallery the

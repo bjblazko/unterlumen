@@ -131,6 +131,43 @@ func RemovePublication(photoPath, channel, postID string) error {
 	return err
 }
 
+// MovePublication rewrites the publications of one album (postID) from
+// destination from to destination to, for a gallery moved between
+// destinations that share an address. A sidecar that records none is left
+// alone; one that already names the album under to keeps a single record.
+func MovePublication(photoPath, from, to, postID string) error {
+	err := changeSidecar(photoPath, func(raw []byte) ([]byte, error) {
+		if raw == nil {
+			return nil, nil
+		}
+		pubs, err := parseSidecarPublications(raw)
+		if err != nil {
+			return nil, fmt.Errorf("read sidecar: %w", err)
+		}
+		hadFrom, kept := false, false
+		out := make([]Publication, 0, len(pubs))
+		for _, p := range pubs {
+			if p.PostID == postID && (p.Channel == from || p.Channel == to) {
+				hadFrom = hadFrom || p.Channel == from
+				if kept {
+					continue // one record of the album
+				}
+				kept = true
+				p.Channel = to
+			}
+			out = append(out, p)
+		}
+		if !hadFrom {
+			return nil, nil
+		}
+		return mergeULBlock(raw, out), nil
+	})
+	if errors.Is(err, ErrPhotoGone) {
+		return nil
+	}
+	return err
+}
+
 // SetPublicationAddress records a site album's slug and Unlisted flag in the
 // publications of one album (channel and postID) that carry none — the ones
 // written before the address was recorded. An address that is already there is
