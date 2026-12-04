@@ -92,14 +92,14 @@ func fetchInto(ctx context.Context, d download, dir, name string) error {
 	if d.entry == "" {
 		return writeFile(dir, name, bytes.NewReader(data))
 	}
-	r, err := archiveEntry(data, d.entry, strings.HasSuffix(d.url, ".zip"))
+	r, err := archiveEntry(data, d.entry, strings.HasSuffix(d.url, ".zip") || strings.HasSuffix(d.url, ".whl"))
 	if err != nil {
 		return err
 	}
 	return writeFile(dir, name, r)
 }
 
-// archiveEntry finds one file in a .tgz, or in a .zip.
+// archiveEntry finds one file in a .tgz, or in a .zip (a wheel is one).
 func archiveEntry(data []byte, entry string, isZip bool) (io.Reader, error) {
 	if !isZip {
 		gz, err := gzip.NewReader(bytes.NewReader(data))

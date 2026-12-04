@@ -135,7 +135,7 @@ class PeoplePane {
         this._body.innerHTML = `
             <div class="people-note">
                 <p>${t('People finds the faces in your library photos and groups the ones that look alike, so you can name them.')}</p>
-                <p>${t('Face recognition runs on this computer. It needs ONNX Runtime from Microsoft and two face models from OpenCV,')} <span class="people-num">${mb} MB</span>${t(', downloaded once from GitHub and Hugging Face. After that, no photo and no face leaves this computer.')}</p>
+                <p>${t('Face recognition runs on this computer. It needs ONNX Runtime from Microsoft and two face models from OpenCV,')} <span class="people-num">${mb} MB</span>${t(', downloaded once from PyPI and Hugging Face. After that, no photo and no face leaves this computer.')}</p>
                 <div class="people-actions"><button type="button" class="btn btn-accent people-install">${t('Download and turn on')}</button></div>
                 <div class="people-install-activity"></div>
             </div>`;

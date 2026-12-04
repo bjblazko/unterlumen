@@ -1,6 +1,6 @@
 # ADR-0051: Faces found on this computer, with ONNX Runtime loaded without cgo
 
-*Last modified: 2026-10-23*
+*Last modified: 2026-12-04*
 
 ## Status
 
@@ -307,3 +307,18 @@ sidecar as Metadata Working Group regions; an architecture that is not
   app. Deleting `<lib-dir>/recognition` and restarting turns it off.
 - Biometric data stays on the machine. "Your data" says what is downloaded and
   that nothing is sent.
+
+## Amendment 2026-12-04: ONNX Runtime from PyPI
+
+Since about 2026-11-17 `github.com/microsoft/onnxruntime` answers 404,
+release archives included, without a word from Microsoft; seven related
+repositories went with it. PyPI and NuGet still serve the runtime (1.32.0
+was published there on 2026-11-13). Unterlumen now takes the same version,
+1.31.0, from Microsoft's Python package on PyPI
+(`files.pythonhosted.org`): a wheel is a zip, and the C library in it
+(`onnxruntime/capi/libonnxruntime…`, `onnxruntime.dll`) exports
+`OrtGetApiBase`, links no Python, and is pinned by the wheel's SHA-256 as
+before (`internal/toolinstall/onnxruntime.go`). It is a separate build from
+the GitHub archive's library (33 MB instead of 44 MB on macOS) with the same
+API; installations that have the old one keep it. The macOS wheel needs
+macOS 14. *Your data* names PyPI instead of GitHub.
