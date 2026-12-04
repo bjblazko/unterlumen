@@ -85,6 +85,38 @@ test.describe.serial('Things', () => {
     expect(things.map(t => t.name)).not.toContain('portrait');
   });
 
+  // ADR-0066: three removals of a thing in one library make that library
+  // ask the model to be surer of it; past photos change only by review.
+  test('three removals are learned, offered for review, and undone', async ({ page, request }) => {
+    const tagged = await (await request.get(`/api/library/search?ids=${lib}&thing=portrait&limit=10`)).json();
+    for (const photo of tagged.results.slice(0, 2)) {
+      const r = await request.delete(`/api/library/${lib}/photo/${photo.id}/things/portrait`);
+      expect(r.status(), await r.text()).toBe(204);
+    }
+    const learned = await (await request.get('/api/library/things/learned')).json();
+    expect(learned.find(x => x.library === lib && x.thing === 'portrait')?.removals).toBeGreaterThanOrEqual(3);
+
+    await page.goto('/#statistics/things');
+    await waitForAppReady(page);
+    const card = page.locator('.stats-chart').filter({ has: page.locator('.stats-chart-title', { hasText: /^Learned from your removals$/ }) });
+    const row = card.locator('.things-learned-row', { hasText: 'portrait' });
+    await expect(row).toContainText('needed more certainty');
+
+    // The review never takes anything by itself: it asks, or says there is nothing.
+    await row.locator('.things-learned-review').click();
+    const dialog = page.locator('.dialog', { hasText: 'Review portrait' });
+    await expect(dialog.or(row.locator('.things-learned-note:not(:empty)')).first()).toBeVisible();
+    if (await dialog.isVisible()) {
+      await expect(dialog.locator('.things-review-photo').first()).toHaveAttribute('aria-pressed', 'true');
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+    } else {
+      await expect(row.locator('.things-learned-note')).toHaveText('No photo already tagged is below it.');
+    }
+
+    await row.locator('.things-learned-undo').click();
+    await expect(card.locator('.things-learned-row', { hasText: 'portrait' })).toHaveCount(0);
+  });
+
   test('the Things topic counts the things met most', async ({ page }) => {
     await page.goto('/#statistics/things');
     await waitForAppReady(page);

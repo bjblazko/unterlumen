@@ -155,6 +155,20 @@ CREATE TABLE IF NOT EXISTS photo_things (
 	PRIMARY KEY (photo_id, thing)
 );
 CREATE INDEX IF NOT EXISTS photo_things_thing ON photo_things(thing, photo_id);
+-- What the owner took away from a photo (the sidecar's ul:ThingsNot), with
+-- how sure the model was when it is known here; and per thing the number of
+-- removals at which learning from them was undone (ADR-0066).
+CREATE TABLE IF NOT EXISTS photo_things_not (
+	photo_id TEXT NOT NULL REFERENCES photos(id),
+	thing    TEXT NOT NULL,
+	score    REAL,
+	source   TEXT,
+	PRIMARY KEY (photo_id, thing)
+);
+CREATE TABLE IF NOT EXISTS thing_learning_undone (
+	thing    TEXT PRIMARY KEY,
+	removals INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS thing_boxes (
 	id       INTEGER PRIMARY KEY,
 	photo_id TEXT NOT NULL REFERENCES photos(id),

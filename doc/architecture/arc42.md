@@ -449,6 +449,7 @@ See the [ADR directory](adr/) for all recorded decisions:
 - [ADR-0063](adr/0063-readers-beside-the-writer-and-statistics-read-ahead.md) — each library has read-only connections (mapped) beside its writer; tallies filter `photos p` by status; width, height and place as columns; principal axes from a sample; faces and things counted for their caches; Statistics read ahead after a scan and at start
 - [ADR-0064](adr/0064-memories-without-ratings.md) — Memories are chosen by what photos show (people first, then the rare, one per moment), never by stars; nothing is stored, the day seeds the choice
 - [ADR-0065](adr/0065-turning-a-photo.md) — Turning a photo: a JPEG by its orientation tag, losslessly; PNG, WebP, GIF and HEIF (macOS) by their pixels through Crop's pipeline, with the sidecar's face regions
+- [ADR-0066](adr/0066-things-learn-from-removals.md) — Things learn from removals per library: three ×, threshold just above the surest removal, for photos looked at later; past photos only by a review photo by photo
 
 ## 10. Quality Requirements
 

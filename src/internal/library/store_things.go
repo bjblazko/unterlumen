@@ -137,6 +137,9 @@ func replaceThings(tx *sql.Tx, photoID string, found []things.Found) error {
 // alone — it could not be written — unless the record was written once:
 // then the sidecar was replaced, and the photo is looked at again.
 func (s *Store) ApplySidecarThings(photoID string, st media.SidecarThings) error {
+	if err := s.followRemovals(photoID, st.Record.Not); err != nil {
+		return err
+	}
 	if st.Record.Version == "" {
 		_, err := s.db.Exec(`DELETE FROM photo_things_found WHERE photo_id = ? AND written = 1`, photoID)
 		return err
@@ -283,6 +286,9 @@ func (s *Store) RemoveThing(photoID, thing string) error {
 	}
 	if err := media.RemoveThing(path, thing, s.lexicon()); err != nil {
 		return fmt.Errorf("the sidecar beside the photo could not be written, so nothing was changed: %w", err)
+	}
+	if err := s.rememberRemoval(photoID, thing); err != nil {
+		return err
 	}
 	return s.forgetThing(photoID, thing)
 }

@@ -116,6 +116,7 @@ func (s *Store) DeletePhotoByID(id string) (pathHint, thumbPath string, err erro
 		`DELETE FROM photo_vectors      WHERE photo_id = ?`,
 		`DELETE FROM photo_things_found WHERE photo_id = ?`,
 		`DELETE FROM photo_things       WHERE photo_id = ?`,
+		`DELETE FROM photo_things_not   WHERE photo_id = ?`,
 		`DELETE FROM thing_boxes        WHERE photo_id = ?`,
 		`DELETE FROM photos     WHERE id       = ?`,
 	} {
@@ -158,6 +159,7 @@ func (s *Store) PurgePhotos(ids []string) (int, error) {
 		`DELETE FROM photo_vectors      WHERE photo_id IN (` + ph + `)`,
 		`DELETE FROM photo_things_found WHERE photo_id IN (` + ph + `)`,
 		`DELETE FROM photo_things       WHERE photo_id IN (` + ph + `)`,
+		`DELETE FROM photo_things_not   WHERE photo_id IN (` + ph + `)`,
 		`DELETE FROM thing_boxes        WHERE photo_id IN (` + ph + `)`,
 		`DELETE FROM photos      WHERE id        IN (` + ph + `)`,
 	} {

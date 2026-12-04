@@ -117,7 +117,7 @@ Why:
 - [x] Gemma tokenizer in Go with reference IDs from Hugging Face's tokenizer (five languages, emoji, double spaces)
 - [x] Things from per-word probabilities; photos without a subject get no things (helicopter case: only the helicopters left)
 - [x] Quality gate — as things of their own (blurred, underexposed, overexposed), from SigLIP rather than the appearance measures; chart "Photo quality over time"
-- [ ] Removals raise a thing's threshold per library
+- [x] Removals raise a thing's threshold per library — ADR-0066: three removals, threshold just above the surest one, photos looked at later; past photos by a review the owner confirms photo by photo
 - [x] New `things.Version`: every photo looked at again once; vectors travel; the NAS takes them over without the model
 - [x] Pass at low priority with limited threads; the NAS stays usable during a first pass — one ONNX thread per model already; since 2026-12-04 each worker of the things, faces and appearance passes lowers its own thread to nice 10 on Linux (`lowerThisThread`). Still to be watched on the NAS during a first pass.
 - [x] Word search in German, Spanish, French, Japanese and Chinese finds the photos the English phrase finds (Japanese and Chinese weaker)

@@ -8445,3 +8445,64 @@ textarea.meta-input {
     height: var(--control-h-sm);
     box-sizing: border-box;
 }
+
+/* --- Things learned from removals (ADR-0066) --- */
+
+.things-learned {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.things-learned-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.things-learned-what { font-size: var(--text-sm); }
+.things-learned-why { grid-column: 1; font-size: var(--text-sm); color: var(--fg-2); }
+
+.things-learned-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+}
+
+.things-learned-note,
+.things-learned-empty {
+    grid-column: 1 / -1;
+    font-size: var(--text-sm);
+    color: var(--fg-2);
+}
+
+.things-learned-note:empty { display: none; }
+.things-learned-error { font-size: var(--text-sm); color: var(--warning-ink); }
+
+.things-review-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+
+.things-review-photo {
+    padding: 0;
+    border: 2px solid var(--fg);
+    border-radius: var(--radius-sm);
+    background: var(--bg-2);
+    aspect-ratio: 1;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.things-review-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.things-review-photo[aria-pressed="false"] {
+    border-color: var(--line);
+    opacity: 0.35;
+}

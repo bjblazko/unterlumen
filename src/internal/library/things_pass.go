@@ -43,7 +43,8 @@ func (idx *Indexer) RunFindThingsMissing(ctx context.Context, look lookLoader, p
 	rand.Shuffle(len(tasks), func(i, j int) { tasks[i], tasks[j] = tasks[j], tasks[i] })
 	total, done := len(tasks), 0
 	var batch []FoundThings
-	for found := range idx.findThings(ctx, look, tasks) {
+	learned := idx.store.learnedMins() // once a pass: removals made meanwhile count from the next
+	for found := range idx.findThings(ctx, look, tasks, learned) {
 		done++
 		if found.PhotoID != "" {
 			batch = append(batch, found)
@@ -62,7 +63,7 @@ func (idx *Indexer) RunFindThingsMissing(ctx context.Context, look lookLoader, p
 
 // findThings looks at the tasks on analyseWorkers goroutines, one result per
 // task; a result without a photo ID is a thumbnail that could not be read.
-func (idx *Indexer) findThings(ctx context.Context, look lookLoader, tasks []ThingTask) <-chan FoundThings {
+func (idx *Indexer) findThings(ctx context.Context, look lookLoader, tasks []ThingTask, learned map[string]float32) <-chan FoundThings {
 	in := make(chan ThingTask)
 	out := make(chan FoundThings)
 	go func() {
@@ -80,7 +81,7 @@ func (idx *Indexer) findThings(ctx context.Context, look lookLoader, tasks []Thi
 		wg.Go(func() {
 			lowerThisThread()
 			for t := range in {
-				out <- idx.findThingsIn(look, t)
+				out <- idx.findThingsIn(look, t, learned)
 			}
 		})
 	}
@@ -95,7 +96,7 @@ func (idx *Indexer) findThings(ctx context.Context, look lookLoader, tasks []Thi
 // models found — the other installation looked first — that is taken over,
 // and nothing is run. Otherwise the photo is looked at, and what was found
 // is written into the sidecar first, as ADR-0052 asks, then into the index.
-func (idx *Indexer) findThingsIn(load lookLoader, t ThingTask) FoundThings {
+func (idx *Indexer) findThingsIn(load lookLoader, t ThingTask, learned map[string]float32) FoundThings {
 	sc, err := media.ReadThings(t.PathHint)
 	if err != nil {
 		return FoundThings{}
@@ -115,7 +116,9 @@ func (idx *Indexer) findThingsIn(load lookLoader, t ThingTask) FoundThings {
 	if vector == nil {
 		vector = t.Vector
 	}
-	res.Things = slices.DeleteFunc(res.Things, func(f things.Found) bool { return slices.Contains(sc.Record.Not, f.Name) })
+	res.Things = slices.DeleteFunc(res.Things, func(f things.Found) bool {
+		return slices.Contains(sc.Record.Not, f.Name) || unsure(f, learned)
+	})
 	res.Written, _ = media.WriteFoundThings(t.PathHint, thingNames(res.Things), things.RecordVersion(), vector, idx.store.lexicon())
 	res.VectorInSidecar = res.Written && vector != nil
 	return res
@@ -166,4 +169,12 @@ func thingNames(found []things.Found) []string {
 		names[i] = f.Name
 	}
 	return names
+}
+
+// unsure says the model was less sure of a thing than the library learned
+// it must be, from the owner's removals (ADR-0066). Only SigLIP's scores
+// are compared; a detector's box stands.
+func unsure(f things.Found, learned map[string]float32) bool {
+	min, ok := learned[f.Name]
+	return ok && f.Source == "siglip" && f.Score < min
 }

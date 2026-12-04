@@ -24,6 +24,7 @@ func Handle(mux *http.ServeMux, mgr *lib.Manager, reg *jobs.Registry) {
 	mux.HandleFunc("GET /api/things/nearest", nearest(mgr))
 	mux.HandleFunc("GET /api/library/{id}/photo/{photoID}/things", photoThings(mgr))
 	mux.HandleFunc("DELETE /api/library/{id}/photo/{photoID}/things/{thing}", removeThing(mgr))
+	registerLearned(mux, mgr)
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
