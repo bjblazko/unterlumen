@@ -78,6 +78,7 @@ func (idx *Indexer) findThings(ctx context.Context, look lookLoader, tasks []Thi
 	var wg sync.WaitGroup
 	for range analyseWorkers {
 		wg.Go(func() {
+			lowerThisThread()
 			for t := range in {
 				out <- idx.findThingsIn(look, t)
 			}

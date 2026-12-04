@@ -14,6 +14,7 @@ All notable changes to this project are documented in this file.
 - **Crop in a library changed the wrong file, or none.** The viewer sent the photo's path inside its library, which the server read as a path inside the served folder; now it looks up the photo's file first. A cropped library photo also has a working address again, and a cropped photo opened again in the same page no longer shows the uncropped one from the browser's memory.
 
 ### Changed
+- **Looking at photos leaves a NAS usable.** On Linux, the passes that find things and faces and measure a photo's look run their threads at a lower priority (nice 10), so browsing, file sharing and other services come first during a first pass over a large library.
 - A website's About, Legal and Privacy pages link each other in their foot, and a page whose text is emptied in the settings is removed at the next publish or rebuild instead of staying on the site.
 
 ## [0.25.3] - 2026-11-15

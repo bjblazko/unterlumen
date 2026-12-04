@@ -1,6 +1,6 @@
 # Things: SigLIP 2, better recognition, any language
 
-*Last modified: 2026-10-24*
+*Last modified: 2026-12-04*
 
 ## Summary
 
@@ -119,10 +119,30 @@ Why:
 - [x] Quality gate — as things of their own (blurred, underexposed, overexposed), from SigLIP rather than the appearance measures; chart "Photo quality over time"
 - [ ] Removals raise a thing's threshold per library
 - [x] New `things.Version`: every photo looked at again once; vectors travel; the NAS takes them over without the model
-- [ ] Pass at low priority with limited threads; the NAS stays usable during a first pass
+- [x] Pass at low priority with limited threads; the NAS stays usable during a first pass — one ONNX thread per model already; since 2026-12-04 each worker of the things, faces and appearance passes lowers its own thread to nice 10 on Linux (`lowerThisThread`). Still to be watched on the NAS during a first pass.
 - [x] Word search in German, Spanish, French, Japanese and Chinese finds the photos the English phrase finds (Japanese and Chinese weaker)
 - [x] Thing IDs stable; display names per language (German); synonyms in the search bar; the nearest thing for a word that names none
 - [x] Keyword language chosen per library when it is made, with a plain explanation; kept in the library's marker
 - [x] Rewriting a library's keywords into another language without models (ADR-0056)
 - [x] ADR-0055 (model change and quality); ADR-0054 decision 12 closed
-- [ ] Go tests, e2e (things spec), legal check of the new download
+- [x] Go tests, e2e (things spec), legal check of the new download — legal check 2026-12-04, below.
+
+## Legal check of the download (2026-12-04)
+
+Engineering check, not legal advice. Unterlumen downloads, on the owner's
+choice and pinned by hash (`internal/toolinstall/things.go`):
+
+| File | From | License | Note |
+|---|---|---|---|
+| `vision_model.onnx`, `text_model_int8.onnx`, `tokenizer.json` | `huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX` at `ba1f3b08…` | none declared on the export; its card names `google/siglip2-base-patch16-224` as base, which is Apache-2.0 (model card `license: apache-2.0`, no Gemma terms) | a conversion of an Apache-2.0 model; low risk |
+| `object_detection_yolox_2022nov.onnx` | `huggingface.co/opencv/opencv_zoo` at `d4938dfc…` | Apache-2.0 (`models/object_detection_yolox/LICENSE`) | |
+
+- Unterlumen does not redistribute these files; each installation fetches
+  them itself, so Apache-2.0's notice duties (§4) do not fall on it. The
+  credits list them anyway (`credits.json`: SigLIP 2, YOLOX, ONNX Runtime).
+- Apache-2.0 carries a patent grant from the contributors; no codec or
+  other known patent pool is involved.
+- *Your data* (`privacy-place.js`) names the download from Hugging Face and
+  GitHub, when it happens, and that no photo or search leaves the computer.
+- Open, low: the credits link Google's repository, not the ONNX export
+  actually downloaded, which declares no license of its own.

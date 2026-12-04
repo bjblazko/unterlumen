@@ -63,6 +63,7 @@ func (idx *Indexer) measure(ctx context.Context, tasks []AppearanceTask) <-chan 
 	var wg sync.WaitGroup
 	for range analyseWorkers {
 		wg.Go(func() {
+			lowerThisThread()
 			for t := range in {
 				out <- idx.measureOne(t)
 			}

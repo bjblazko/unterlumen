@@ -1,6 +1,6 @@
 # One filter for the Map, the Statistics and the Timeline
 
-*Last modified: 2026-10-02*
+*Last modified: 2026-12-04*
 
 ## Summary
 
@@ -28,6 +28,6 @@ first, with a reset; on a phone it folds behind a Filter button. See
 - [x] Statistics, Map, Timeline and the photo column count within the filter.
 - [x] On a phone the filter folds behind a Filter button.
 - [x] Go tests for the filter, the scope values and the search; timings on a 36,000-photo copy.
-- [ ] e2e: set the filter, change place, reset; phone.
+- [x] e2e: set the filter, change place, reset; phone (`e2e/specs/scope-filter.spec.js`).
 - [ ] README pictures with the filter.
-- [ ] Released and deployed.
+- [x] Released and deployed (0.15.3).

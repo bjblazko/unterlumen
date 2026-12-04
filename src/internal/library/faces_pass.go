@@ -65,6 +65,7 @@ func (idx *Indexer) findFaces(ctx context.Context, engine *faces.Engine, tasks [
 	var wg sync.WaitGroup
 	for range analyseWorkers {
 		wg.Go(func() {
+			lowerThisThread()
 			for t := range in {
 				out <- idx.findFacesIn(engine, t)
 			}
