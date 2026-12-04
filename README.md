@@ -124,6 +124,10 @@ Things finds animals, objects and scenes in the photos of your libraries, on thi
 |---|---|
 | ![The Things topic: the things met most as bars, with all photos in the column beside them](doc/screenshots/statistics-things.webp) | ![The photos found for boat, one selected, its things listed in the info panel](doc/screenshots/search-things.webp) |
 
+Three × of one thing in one library teach that library: the model must then be surer of it in the photos it looks at later. Statistics → Things lists what each library learned, with Undo, and *Review past photos…* shows the photos already tagged that the model was no surer of — click one to keep the tag there, confirm to take it from the rest.
+
+![Learned from your removals: portrait in Pictures, taken away from three photos, with Review past photos and Undo](doc/screenshots/things-learned.webp)
+
 #### English and German
 
 The interface is in English or German. By default it follows the browser's language, and Settings → Language changes it for this browser. Things have German names too, so the search bar suggests "Boot" for a boat.
@@ -138,15 +142,15 @@ Photos of this day in earlier years, a trip, a person, this month back then and 
 
 #### Map
 
-Every photo with a location on one map. Photos close together form a group showing the newest one; zooming in splits the groups. The Photos column lists what is in view, the filter in the head narrows the map. View shows the earth as a globe, flat (Mercator) or tilted in 3D with the buildings standing; Map switches between grey and colour tiles.
+Every photo with a location on one map. Photos close together form a group showing the newest one; zooming in splits the groups. The Photos column lists what is in view. The filter, behind Filter at the right edge, narrows the map by library, months, camera, lens, people, things and kind; what it narrows stands as chips in the head, and the same choice holds in Statistics and the Timeline. View shows the earth as a globe, flat (Mercator) or tilted in 3D with the buildings standing; Map switches between grey and colour tiles.
 
-![Map with the photos column](doc/screenshots/map.webp)
+![Map with the photos column, the filter's conditions as chips in the head](doc/screenshots/map.webp)
 
 #### Timeline
 
-Every dated photo of every library on one time axis, oldest on the left. The graph below shows when the photos were taken; the frame marks what the rows above show, and the overview limits both to a span of months.
+Every dated photo of every library on one time axis, oldest on the left. The graph below shows when the photos were taken; the frame marks what the rows above show, and the overview limits both to a span of months. The shared filter narrows it as it narrows the Map.
 
-![Timeline with the time bar and a photo in the info panel](doc/screenshots/timeline.webp)
+![Timeline with the time bar, the filter's chips in the head and a photo in the info panel](doc/screenshots/timeline.webp)
 
 #### Rename, export, location
 
@@ -167,6 +171,10 @@ Tools for a selection: rename from EXIF tokens with a live preview, export to JP
 Publish is the one action that exports, builds, uploads and checks the link; each gallery says in words where it stands. Uploading needs your own webspace reachable over SSH and uses rsync. Without an upload target the build stays in a local folder you can copy anywhere.
 
 ![Galleries](doc/screenshots/galleries.webp)
+
+A share-link gallery can move to another destination that uploads to the same place, so the link already shared stays the same; the others say why not.
+
+![Moving a gallery: the destinations it can and cannot move to](doc/screenshots/gallery-move.webp)
 
 What Publish builds — a website with its albums, one album of it, and a gallery behind a share link:
 

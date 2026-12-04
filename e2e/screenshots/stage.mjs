@@ -108,6 +108,8 @@ export async function seed() {
     };
     await channel('website', 'Website', { siteExport: true, siteTitle: 'Photographs' });
     await channel('friends', 'Share links', { galleryExport: true });
+    // Another destination for share links, the one a gallery can move to.
+    await channel('family', 'Family archive', { galleryExport: true });
     await channel('instagram', 'Instagram', {});
 
     const collect = (slug, title, ids) => api('POST', `/api/library/${lib.id}/channels/${slug}/drafts`, { photoIDs: ids, title });

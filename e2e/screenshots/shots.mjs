@@ -84,6 +84,7 @@ export async function search(page, words) {
 const ROME = '2009-09-08_14-41-41_iPhone_IMG_0311.jpeg';
 const FUJI = '2024-07-04_14-09-43_X-T50_DSCF3258.jpeg';
 const PARTY_PROFILE = '2025-02-12_21-00-00_party-33.jpg';
+const FILTER = { 'scope.filter': JSON.stringify({ libraries: null, from: '2009-01', until: '', models: null, lenses: null, people: [], things: [], kind: 'photo' }) };
 const PHONE = { viewport: { width: 390, height: 844 }, scale: 3, phone: true };
 
 
@@ -356,6 +357,24 @@ export const shots = [
         },
     },
     {
+        // Three photos of the most frequent thing had it taken away: the
+        // library learned to be surer of it (ADR-0066).
+        name: 'things-learned',
+        take: async (page, { base }) => {
+            await thingsSettled(base);
+            const lib = (await (await fetch(`${base}/api/library/`)).json())[0].id;
+            const [top] = await (await fetch(`${base}/api/library/things`)).json();
+            const found = await (await fetch(`${base}/api/library/search?ids=${lib}&thing=${encodeURIComponent(top.thing)}&limit=3`)).json();
+            for (const p of found.results) await fetch(`${base}/api/library/${lib}/photo/${p.id}/things/${encodeURIComponent(top.thing)}`, { method: 'DELETE' });
+            await ready(page, base, 'statistics/things');
+            const card = page.locator('.stats-chart').filter({ has: page.locator('.stats-chart-title', { hasText: /^Learned from your removals$/ }) });
+            await card.locator('.things-learned-row').waitFor();
+            await card.scrollIntoViewIfNeeded();
+            await page.mouse.move(1, 1);
+            await settle(page, 1500);
+        },
+    },
+    {
         // The interface in German, as a German browser gets it: the search
         // bar suggests a thing by its German name, and words to search by.
         name: 'german',
@@ -373,7 +392,8 @@ export const shots = [
     },
     {
         name: 'map',
-        storage: { 'map-photos-open': '1' },
+        // The shared filter set, so its conditions stand in the head.
+        storage: { 'map-photos-open': '1', ...FILTER },
         take: async (page, { base }) => {
             await ready(page, base, 'map');
             await page.waitForSelector('.map-marker');
@@ -383,6 +403,7 @@ export const shots = [
     },
     {
         name: 'timeline',
+        storage: FILTER,
         take: async (page, { base }) => {
             await ready(page, base, 'timeline');
             await page.waitForSelector('.timeline-tile img');
@@ -419,6 +440,19 @@ export const shots = [
             await ready(page, base, 'galleries');
             await page.waitForSelector('.gal-row');
             await settle(page, 3000);
+        },
+    },
+    {
+        // A share-link gallery moving to another destination with the same
+        // address; the others say why not.
+        name: 'gallery-move',
+        take: async (page, { base }) => {
+            await ready(page, base, 'galleries');
+            await page.locator('.gal-row', { hasText: 'Mallorca' }).click();
+            await page.locator('#gal-move').click();
+            await page.locator('.dialog .dest-choice', { hasText: 'Family archive' }).locator('input').check();
+            await page.evaluate(() => document.activeElement?.blur());
+            await settle(page, 1500);
         },
     },
     {

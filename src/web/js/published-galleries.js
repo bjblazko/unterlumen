@@ -539,7 +539,9 @@ ${this._detailPanelHTML(row, ch, state, canEditVisibility)}
                 </label>`).join('')}</div>`;
         const drafts = plan.drafts > 0 ? ' ' + t('The photos waiting to be added go with it.') : '';
         return `
-            <p>${t('Its link stays {url}: the files are already where the other destination uploads. Nothing is uploaded or deleted on the host.', { url: `<span class="gal-detail-url">${escapeHtml(row.url || row.postID)}</span>` })}</p>
+            <p>${row.url
+                ? t('Its link stays {url}: the files are already where the other destination uploads. Nothing is uploaded or deleted on the host.', { url: `<span class="gal-detail-url">${escapeHtml(row.url)}</span>` })
+                : t('Its folder keeps its name, {id}, which is its address wherever it is uploaded. Nothing is uploaded or deleted anywhere.', { id: `<span class="gal-detail-url">${escapeHtml(row.postID)}</span>` })}</p>
             ${choices}
             <p class="form-hint">${t('The gallery\'s folder moves, and the records of its {photos} name the new destination.', { photos: countText(plan.photos, 'photo') })}${drafts}</p>`;
     }

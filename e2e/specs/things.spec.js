@@ -100,7 +100,7 @@ test.describe.serial('Things', () => {
     await waitForAppReady(page);
     const card = page.locator('.stats-chart').filter({ has: page.locator('.stats-chart-title', { hasText: /^Learned from your removals$/ }) });
     const row = card.locator('.things-learned-row', { hasText: 'portrait' });
-    await expect(row).toContainText('needed more certainty');
+    await expect(row).toContainText('needs more certainty');
 
     // The review never takes anything by itself: it asks, or says there is nothing.
     await row.locator('.things-learned-review').click();

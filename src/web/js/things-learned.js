@@ -39,7 +39,7 @@ function thingsLearnedRowHTML(x) {
     return `
         <li class="things-learned-row">
             <span class="things-learned-what"><strong>${escapeHtml(ThingWords.name(x.thing))}</strong> · ${escapeHtml(x.libraryName)}</span>
-            <span class="things-learned-why">${escapeHtml(t('Taken away from {photos}: needed more certainty in photos looked at from now on.', { photos: countText(x.removals, 'photo') }))}</span>
+            <span class="things-learned-why">${escapeHtml(t('Taken away from {photos}, so it needs more certainty in photos looked at from now on.', { photos: countText(x.removals, 'photo') }))}</span>
             <span class="things-learned-actions">
                 <button type="button" class="btn btn-sm things-learned-review">${t('Review past photos…')}</button>
                 <button type="button" class="btn btn-sm things-learned-undo">${t('Undo')}</button>

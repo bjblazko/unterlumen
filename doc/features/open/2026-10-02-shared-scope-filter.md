@@ -29,5 +29,5 @@ first, with a reset; on a phone it folds behind a Filter button. See
 - [x] On a phone the filter folds behind a Filter button.
 - [x] Go tests for the filter, the scope values and the search; timings on a 36,000-photo copy.
 - [x] e2e: set the filter, change place, reset; phone (`e2e/specs/scope-filter.spec.js`).
-- [ ] README pictures with the filter.
+- [x] README pictures with the filter (Map and Timeline, 2026-12-04).
 - [x] Released and deployed (0.15.3).
