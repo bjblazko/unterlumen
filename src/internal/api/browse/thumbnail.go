@@ -31,7 +31,7 @@ func handleThumbnail(root string, libMgr *library.Manager) http.HandlerFunc {
 
 		absPath, ok := pathguard.SafePath(root, relPath)
 		if !ok {
-			http.Error(w, "Invalid path", http.StatusBadRequest)
+			refusePath(w, root, relPath)
 			return
 		}
 

@@ -65,7 +65,7 @@ func handleBrowse(root string, cache *media.ScanCache) http.HandlerFunc {
 			return
 		}
 		if cached == nil {
-			http.Error(w, "Invalid path", http.StatusBadRequest)
+			refusePath(w, root, relPath)
 			return
 		}
 
@@ -104,7 +104,7 @@ func handleBrowseDates(root string, cache *media.ScanCache) http.HandlerFunc {
 		relPath := r.URL.Query().Get("path")
 		absPath, ok := pathguard.SafePath(root, relPath)
 		if !ok {
-			http.Error(w, "Invalid path", http.StatusBadRequest)
+			refusePath(w, root, relPath)
 			return
 		}
 
@@ -134,7 +134,7 @@ func handleBrowseMeta(root string, cache *media.ScanCache) http.HandlerFunc {
 		relPath := r.URL.Query().Get("path")
 		absPath, ok := pathguard.SafePath(root, relPath)
 		if !ok {
-			http.Error(w, "Invalid path", http.StatusBadRequest)
+			refusePath(w, root, relPath)
 			return
 		}
 
@@ -273,7 +273,7 @@ func handleBrowseRecursive(root string) http.HandlerFunc {
 		relPath := r.URL.Query().Get("path")
 		absPath, ok := pathguard.SafePath(root, relPath)
 		if !ok {
-			http.Error(w, "Invalid path", http.StatusBadRequest)
+			refusePath(w, root, relPath)
 			return
 		}
 		// What the folder view hides stays out: ._ files a Mac leaves on a
@@ -327,7 +327,7 @@ func handleBrowseDirs(root string) http.HandlerFunc {
 		relPath := r.URL.Query().Get("path")
 		absPath, ok := pathguard.SafePath(root, relPath)
 		if !ok {
-			http.Error(w, "invalid path", http.StatusBadRequest)
+			refusePath(w, root, relPath)
 			return
 		}
 		entries, err := os.ReadDir(absPath)

@@ -268,7 +268,15 @@ class FolderPicker {
             if (rel === null) {
                 return `<span class="fp-row fp-row--out">
                     ${FP_FOLDER_ICON}<span class="fp-row-name">${escapeHtml(lib.name)}</span>
-                    <span class="fp-row-note">outside the server's browse root</span>
+                    <span class="fp-row-note">${t('outside the server\'s browse root')}</span>
+                </span>`;
+            }
+            // A library on a share that is not mounted says so here, rather
+            // than failing with a message about its path once clicked.
+            if (lib.missing) {
+                return `<span class="fp-row fp-row--out">
+                    ${FP_FOLDER_ICON}<span class="fp-row-name">${escapeHtml(lib.name)}</span>
+                    <span class="fp-row-note">${escapeHtml(t('{folder} is not there — is the share or disk connected?', { folder: source }))}</span>
                 </span>`;
             }
             return `<button class="fp-row" data-lib="${escapeHtml(rel)}">

@@ -26,7 +26,7 @@ func handleImage(root string, imgCache *media.ImageCache) http.HandlerFunc {
 
 		absPath, ok := pathguard.SafePath(root, relPath)
 		if !ok {
-			http.Error(w, "Invalid path", http.StatusBadRequest)
+			refusePath(w, root, relPath)
 			return
 		}
 

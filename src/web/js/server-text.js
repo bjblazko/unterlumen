@@ -17,6 +17,7 @@ const SERVER_PATTERNS = [
     [/^another installation already shares this folder as "(.+)"; join it instead$/, 'Another installation already shares this folder as "{name}"; join it instead.', ['name']],
     [/^the day "(.+)" is not a date like 2024-05-01$/, 'The day "{day}" is not a date like 2024-05-01.', ['day']],
     [/^the download from (\S+) is not the expected file \(checksum (\S+)\)$/, 'The download from {host} is not the expected file (checksum {sum}).', ['host', 'sum']],
+    [/^(.+) is not there; if it is on a network share or a disk, connect it and try again$/, '{path} is not there. If it is on a network share or a disk, connect it and try again.', ['path']],
     [/^(.+) is not shared by another installation$/, '{name} is not shared by another installation.', ['name']],
 ];
 

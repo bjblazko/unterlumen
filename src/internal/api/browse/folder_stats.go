@@ -18,7 +18,7 @@ func handleFolderStats(root string) http.HandlerFunc {
 		relPath := r.URL.Query().Get("path")
 		absPath, ok := pathguard.SafePath(root, relPath)
 		if !ok {
-			http.Error(w, "Invalid path", http.StatusBadRequest)
+			refusePath(w, root, relPath)
 			return
 		}
 
