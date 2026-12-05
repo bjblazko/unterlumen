@@ -1,6 +1,6 @@
 # arc42 Architecture Documentation — Unterlumen
 
-*Last modified: 2026-12-04*
+*Last modified: 2026-12-05*
 
 ## 1. Introduction and Goals
 
@@ -213,7 +213,9 @@ It explicitly does **not** support image editing, RAW file processing, tagging, 
 | `dialog.js` | `Dialog` class — the frame and behaviour of every dialog ([ADR-0033](adr/0033-dialogs-and-places.md)) |
 | `fullscreen.js` | `Fullscreen` — the browser's own full screen for the slideshow and the viewer; a caller leaves only the full screen it entered |
 | `menu.js` | `Menu` class — the ⋯ menu of a place: actions and Toggle switches that need not be on screen, keyboard-owning while open |
-| `viewer.js` | `Viewer` class — full-image display, prev/next navigation; `readOnly` leaves out crop, turning and marking for deletion; R / Shift+R turn a photo, `Viewer.changedAt` gives changed photos new picture addresses |
+| `viewer.js` | `Viewer` class — full-image display, prev/next navigation; `readOnly` leaves out crop, turning and marking for deletion |
+| `viewer-file-change.js` | `ViewerFileChange` — what the viewer does when it changes the photo's file: finds it under the boundary (a library photo by its library), turns it (R / Shift+R, ADR-0065), and shows it anew with new picture addresses kept per photo for the page (`changedAt`); Crop uses the same |
+| `gallery-move.js` | `GalleryMove` — the Galleries place's dialog to move a share-link gallery to a destination with the same address, and what its page says after |
 | `viewer-menu.js` | `ViewerMenu` — the full view's ⋯ menu: an overview's actions for the photo on screen, from a `libraryRef` (`{ lib, id }`) or a Folders path; Show in library |
 | `range-slider.js` | `RangeSlider` — two handles on one track, for pointer and keyboard; the library filter's ranges and the Map's time |
 | `map-place.js` | `MapPane` — the Map place: loads `/api/library/geo`, says why nothing is shown, the grey map in the theme's shade, opens photos read-only ([ADR-0039](adr/0039-map-place.md)) |

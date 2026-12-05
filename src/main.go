@@ -290,10 +290,7 @@ func openStores(libDir, channelsDir, absBoundary string) (*library.Manager, *cha
 func serveDesktop(host string, port int, mux http.Handler) {
 	ln, addr, err := listenDesktop(host, port)
 	if errors.Is(err, errAlreadyRunning) {
-		log.Printf("Unterlumen already runs on %s; opening a window to it", addr)
-		if _, err := desktop.LaunchApp("http://" + addr); err != nil {
-			log.Fatalf("Failed to open browser: %v", err)
-		}
+		openRunning(addr)
 		return
 	}
 	if err != nil {
@@ -311,25 +308,41 @@ func serveDesktop(host string, port int, mux http.Handler) {
 	if err != nil {
 		log.Fatalf("Failed to open browser: %v", err)
 	}
-	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
-	if instance != nil {
-		done := make(chan struct{})
-		go func() { instance.Wait(); close(done) }()
-		select {
-		case <-done:
-			log.Println("Browser window closed, shutting down")
-		case <-sigCh:
-			log.Println("Signal received, shutting down")
-		}
-	} else {
-		<-sigCh
-		log.Println("Signal received, shutting down")
-	}
+	waitForWindowOrSignal(instance)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(ctx); err != nil {
 		log.Printf("Shutdown error: %v", err)
+	}
+}
+
+// openRunning opens a window to the Unterlumen already serving at addr: the
+// app was opened a second time.
+func openRunning(addr string) {
+	log.Printf("Unterlumen already runs on %s; opening a window to it", addr)
+	if _, err := desktop.LaunchApp("http://" + addr); err != nil {
+		log.Fatalf("Failed to open browser: %v", err)
+	}
+}
+
+// waitForWindowOrSignal returns when the app's window closes or the process
+// is told to stop; without a window of its own (the default browser was
+// used), only a signal ends it.
+func waitForWindowOrSignal(instance *desktop.AppInstance) {
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+	if instance == nil {
+		<-sigCh
+		log.Println("Signal received, shutting down")
+		return
+	}
+	done := make(chan struct{})
+	go func() { instance.Wait(); close(done) }()
+	select {
+	case <-done:
+		log.Println("Browser window closed, shutting down")
+	case <-sigCh:
+		log.Println("Signal received, shutting down")
 	}
 }

@@ -204,3 +204,23 @@ func TestMovePublicationKeepsOneRecordAndOthersAlone(t *testing.T) {
 		t.Errorf("publications %v, want b:x,a:y", got)
 	}
 }
+
+// gallery.json is a file on disk; the folders a move touches come from the
+// checked gallery ID in the address, never from the postID written inside.
+func TestMoveTakesTheFolderFromTheAddressNotTheStatefile(t *testing.T) {
+	f := newMoveFixture(t)
+	statePath := filepath.Join(f.chStore.OutputDir("a"), movePost, "gallery.json")
+	gs, _ := site.LoadGalleryState(statePath)
+	gs.PostID = "../../escape"
+	site.SaveGalleryState(statePath, gs) //nolint:errcheck
+
+	if rec := f.do(t, http.MethodPost, `{"to":"b"}`); rec.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body)
+	}
+	if _, err := os.Stat(filepath.Join(f.chStore.OutputDir("b"), movePost, "gallery.json")); err != nil {
+		t.Errorf("the gallery did not arrive under its own ID: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(f.chStore.OutputDir("b"), "..", "..", "escape")); err == nil {
+		t.Error("a postID in gallery.json moved a folder out of the output folder")
+	}
+}

@@ -28,6 +28,8 @@ class Viewer {
         this._readOnly = !!options.readOnly;
         // The ⋯ menu: what the overview does to a selection, for this photo.
         this._menu = new ViewerMenu(this, options.libraryRef);
+        // Crop and turn change the photo's file; this finds it and shows it anew.
+        this.file = new ViewerFileChange(this);
         this._cropTool = null;
         this._cropKeyHandler = null;
         this._faceTool = null;
@@ -335,9 +337,9 @@ class Viewer {
                 break;
             case 'r':
             case 'R':
-                if (e.metaKey || e.ctrlKey || e.altKey || !this.canRotate()) break;
+                if (e.metaKey || e.ctrlKey || e.altKey || !this.file.canRotate()) break;
                 e.preventDefault();
-                if (!e.repeat) this.rotate(e.shiftKey ? 3 : 1);
+                if (!e.repeat) this.file.rotate(e.shiftKey ? 3 : 1);
                 break;
         }
     }
@@ -352,7 +354,7 @@ class Viewer {
         const hasNext = this.currentIndex < this.images.length - 1;
         const infoActive = this.infoPanel && this.infoPanel.expanded;
         // After a crop or a turn the stored preview is stale; go straight to the photo.
-        const preview = this._changedAt() ? null : this._previewURLFn(this.currentPath);
+        const preview = this.file.changedAt() ? null : this._previewURLFn(this.currentPath);
         // A video is played, never cropped or zoomed (ADR-0058).
         const video = isVideoName(this.currentPath);
         const liveURL = video ? null : this._liveURLFn(this.currentPath);
@@ -506,7 +508,7 @@ class Viewer {
     }
 
     _currentImageURL() {
-        return withChangeMark(this._imageURLFn(this.currentPath), this._changedAt());
+        return withChangeMark(this._imageURLFn(this.currentPath), this.file.changedAt());
     }
 
     // The next photos, ahead of time (ADR-0022): their previews, and the
@@ -656,10 +658,10 @@ class Viewer {
         }
 
         try {
-            const file = await this._currentFilePath();
+            const file = await this.file.path();
             if (!file) throw new Error(t('This photo could not be found on disk.'));
             await API.crop(file, rect.x, rect.y, rect.width, rect.height);
-            this._showChangedFile();
+            this.file.showChanged();
             this._exitCropMode();
         } catch (err) {
             if (applyBtn) {
@@ -677,81 +679,6 @@ class Viewer {
                 errEl.textContent = err.message || t('Crop failed');
             }
         }
-    }
-
-    // When the file of the photo on screen was changed here, or null.
-    _changedAt() {
-        return Viewer.changedAt.get(this.currentPath) ?? null;
-    }
-
-    // _showChangedFile shows the photo on screen anew after its file
-    // changed: the full-size photo, bypassing the stored preview, and every
-    // thumbnail of it in the page — the film strip's, and the tiles of the
-    // place below, which a browser would otherwise take from its memory for
-    // as long as the page is open, however the server answers.
-    _showChangedFile() {
-        const at = Date.now();
-        Viewer.changedAt.set(this.currentPath, at);
-        const ref = this._menu._libraryRef(this.currentPath);
-        const marks = ref
-            ? [`/api/library/${ref.lib}/thumb/${ref.id}`]
-            : [new URLSearchParams({ path: this.currentPath }).toString()];
-        for (const img of document.querySelectorAll('img')) {
-            const src = img.getAttribute('src') || '';
-            if (marks.some(m => `${src}&`.includes(`${m}&`) || `${src}?`.includes(`${m}?`))) {
-                img.src = withChangeMark(src.replace(/[?&]t=\d+$/, ''), at);
-            }
-        }
-        const strip = this.filmStripEl?.children[this.currentIndex]?.querySelector('img');
-        if (strip) strip.src = withChangeMark(this._thumbURLFn(this.currentPath), at);
-    }
-
-    // The photo on screen as a path under the browse boundary, which the
-    // APIs that change a file take. A library photo's key is not one: its
-    // file is looked up. null, said in a toast, when there is none.
-    async _currentFilePath() {
-        const ref = this._menu._libraryRef(this.currentPath);
-        if (!ref) return this.currentPath;
-        const photo = await readLibraryPhoto(ref);
-        if (!photo) return null;
-        const rel = App._boundaryPaths([photo.path], null);
-        if (!rel) { App._outsideBoundary(); return null; }
-        return rel[0];
-    }
-
-    // --- Turning (ADR-0065) ---
-
-    canRotate() {
-        return !this._readOnly && !isVideoName(this.currentPath);
-    }
-
-    // rotate turns the photo on screen clockwise by quarters: 1 right,
-    // 2 upside down, 3 left. A JPEG only changes its orientation; other
-    // formats are written anew, a HEIF only where sips is (macOS).
-    async rotate(quarters) {
-        if (!this.canRotate() || this._rotating) return;
-        const why = this.rotateUnavailable();
-        if (why) { App.showToast(why); return; }
-        this._rotating = true;
-        try {
-            const file = await this._currentFilePath();
-            if (!file) return;
-            await App.whileSlow(t('Turning the photo…'), () => API.rotate(file, quarters));
-            this._showChangedFile();
-            this.render();
-        } catch (err) {
-            App.showToast(t('The photo could not be turned: {err}', { err: err.message }));
-        } finally {
-            this._rotating = false;
-        }
-    }
-
-    // Why the photo on screen cannot be turned here, or null.
-    rotateUnavailable() {
-        if (/\.(heic|heif|hif)$/i.test(this.currentPath) && !App.toolsStatus?.sips?.available) {
-            return t('A HEIF photo can only be turned on a Mac: writing HEIF takes macOS\'s sips.');
-        }
-        return null;
     }
 
     // --- Marking a face ---
@@ -809,15 +736,3 @@ class Viewer {
 
 Viewer.FULLSCREEN_ON_ICON = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1.5 5 1.5 1.5 5 1.5"/><polyline points="9 1.5 12.5 1.5 12.5 5"/><polyline points="12.5 9 12.5 12.5 9 12.5"/><polyline points="5 12.5 1.5 12.5 1.5 9"/></svg>';
 Viewer.FULLSCREEN_OFF_ICON = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 1.5 5 5 1.5 5"/><polyline points="12.5 5 9 5 9 1.5"/><polyline points="9 12.5 9 9 12.5 9"/><polyline points="1.5 9 5 9 5 12.5"/></svg>';
-
-// Viewer.changedAt: the photos whose files were changed in this page — a
-// crop, a turn — by viewer key, with when. Kept across viewers, since the
-// browser keeps the pictures it showed for as long as the page is open.
-Viewer.changedAt = new Map();
-
-// withChangeMark makes url a new address for the picture as it is after a
-// change at time at; null leaves it as it is.
-function withChangeMark(url, at) {
-    if (!at) return url;
-    return `${url}${url.includes('?') ? '&' : '?'}t=${at}`;
-}

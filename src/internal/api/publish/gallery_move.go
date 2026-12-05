@@ -123,9 +123,9 @@ func movableGallery(chStore *channels.Store, slug, postID string) (*channels.Cha
 	if err != nil || gs == nil {
 		return nil, nil, http.StatusNotFound, errors.New("gallery not found")
 	}
-	if gs.PostID == "" {
-		gs.PostID = postID
-	}
+	// The folders a move touches are named by the checked ID in the
+	// address; the postID written in gallery.json is not trusted for paths.
+	gs.PostID = postID
 	return ch, gs, 0, nil
 }
 

@@ -17,7 +17,7 @@ const desktopPortTries = 20
 
 // errAlreadyRunning means Unterlumen itself answers on the port: the app was
 // opened a second time.
-var errAlreadyRunning = errors.New("Unterlumen is already running")
+var errAlreadyRunning = errors.New("unterlumen is already running")
 
 // listenDesktop binds the desktop app's port. When Unterlumen already
 // answers there, it returns errAlreadyRunning with that address, so the app

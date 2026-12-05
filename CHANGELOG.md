@@ -5,6 +5,9 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Security
+- **Moving a gallery trusted the gallery ID written in its `gallery.json`** for the folders it moved. A changed file naming `../…` could have made a move take a folder outside the destination's output folder. The move now uses only the checked ID from the address.
+
 ## [0.26.0] - 2026-12-05
 
 ### Added

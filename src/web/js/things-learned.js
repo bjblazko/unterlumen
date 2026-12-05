@@ -89,7 +89,7 @@ function reviewPastThings(x, ids, redraw) {
         <p>${escapeHtml(t('The model was no surer of {thing} in these photos than in those you took it from. Take it from them too? Click a photo to keep {thing} there. Their sidecars are changed, which the other installation sees too.', { thing: name }))}</p>
         <div class="things-review-grid">${ids.map(id => `
             <button type="button" class="things-review-photo" data-id="${escapeHtml(id)}" aria-pressed="true" title="${escapeHtml(t('Take it away'))}">
-                <img src="${LibraryAPI.thumbURL(x.library, id)}" alt="" loading="lazy">
+                <img src="${escapeHtml(LibraryAPI.thumbURL(x.library, id))}" alt="" loading="lazy">
             </button>`).join('')}</div>`;
     const confirmLabel = () => t('Take it from {photos}', { photos: countText(ids.length - keep.size, 'photo') });
     const dlg = new Dialog({

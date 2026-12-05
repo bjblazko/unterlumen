@@ -144,20 +144,8 @@ func MovePublication(photoPath, from, to, postID string) error {
 		if err != nil {
 			return nil, fmt.Errorf("read sidecar: %w", err)
 		}
-		hadFrom, kept := false, false
-		out := make([]Publication, 0, len(pubs))
-		for _, p := range pubs {
-			if p.PostID == postID && (p.Channel == from || p.Channel == to) {
-				hadFrom = hadFrom || p.Channel == from
-				if kept {
-					continue // one record of the album
-				}
-				kept = true
-				p.Channel = to
-			}
-			out = append(out, p)
-		}
-		if !hadFrom {
+		out, moved := movedPublications(pubs, from, to, postID)
+		if !moved {
 			return nil, nil
 		}
 		return mergeULBlock(raw, out), nil
@@ -166,6 +154,25 @@ func MovePublication(photoPath, from, to, postID string) error {
 		return nil
 	}
 	return err
+}
+
+// movedPublications is pubs with the album postID's record under to
+// instead of from, kept once; moved is false when from had no record of it.
+func movedPublications(pubs []Publication, from, to, postID string) (out []Publication, moved bool) {
+	kept := false
+	out = make([]Publication, 0, len(pubs))
+	for _, p := range pubs {
+		if p.PostID == postID && (p.Channel == from || p.Channel == to) {
+			moved = moved || p.Channel == from
+			if kept {
+				continue // one record of the album
+			}
+			kept = true
+			p.Channel = to
+		}
+		out = append(out, p)
+	}
+	return out, moved
 }
 
 // SetPublicationAddress records a site album's slug and Unlisted flag in the
