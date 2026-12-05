@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -22,8 +21,6 @@ import (
 	"huepattl.de/unterlumen/internal/media"
 	"huepattl.de/unterlumen/internal/site"
 )
-
-var slugRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$|^[a-z0-9]$`)
 
 // Handle registers all channel API routes on mux.
 func Handle(mux *http.ServeMux, store *channels.Store, reg *jobs.Registry) {
@@ -86,7 +83,7 @@ func createChannel(store *channels.Store) http.HandlerFunc {
 			return
 		}
 		ch.Slug = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(ch.Slug), " ", "-"))
-		if !slugRe.MatchString(ch.Slug) || ch.Name == "" {
+		if !channels.ValidSlug(ch.Slug) || ch.Name == "" {
 			http.Error(w, "valid slug and name are required", http.StatusBadRequest)
 			return
 		}

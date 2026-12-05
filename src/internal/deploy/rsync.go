@@ -76,6 +76,9 @@ func TargetFromConfig(cfg map[string]string) (Target, error) {
 	if err := checkTargetWords(host, user, identityFile); err != nil {
 		return Target{}, err
 	}
+	if err := checkRemotePath(remotePath); err != nil {
+		return Target{}, err
+	}
 
 	port := 0
 	if p := strings.TrimSpace(cfg["port"]); p != "" {
@@ -113,6 +116,20 @@ func checkTargetWords(host, user, identityFile string) error {
 	}
 	if strings.HasPrefix(identityFile, "-") || strings.ContainsAny(identityFile, " \t\n'\"\\") {
 		return fmt.Errorf("rsync deploy config: key file %q may not start with '-' or hold spaces or quotes", identityFile)
+	}
+	return nil
+}
+
+// remoteShellChars are what a remote shell turns into commands or splits on
+// lines with. rsync hands the remote folder to the remote shell, which
+// older rsync versions do not protect, so `$(…)` or `;` in it would run.
+const remoteShellChars = "`$;|&<>'\"\\\n\r"
+
+// checkRemotePath refuses a remote folder the remote shell would read as
+// more than a folder; spaces, brackets and letters of any language stay.
+func checkRemotePath(remotePath string) error {
+	if strings.HasPrefix(remotePath, "-") || strings.ContainsAny(remotePath, remoteShellChars) {
+		return fmt.Errorf("rsync deploy config: remote folder %q may not start with '-' or hold any of ` $ ; | & < > ' \" \\ or a line break", remotePath)
 	}
 	return nil
 }

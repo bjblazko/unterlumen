@@ -6,6 +6,7 @@ import (
 
 	"huepattl.de/unterlumen/internal/channels"
 	lib "huepattl.de/unterlumen/internal/library"
+	"huepattl.de/unterlumen/internal/site"
 )
 
 // registerDraftRoutes wires the collect/list/delete draft endpoints onto mux.
@@ -41,6 +42,11 @@ func collectDraft(mgr *lib.Manager, chStore *channels.Store, draftStore *channel
 		}
 		if len(body.PhotoIDs) == 0 {
 			http.Error(w, "photoIDs required", http.StatusBadRequest)
+			return
+		}
+		// An existing gallery's ID becomes a folder name when it is built.
+		if body.PostID != "" && !site.SafeFolderName(body.PostID) {
+			http.Error(w, "invalid gallery id", http.StatusBadRequest)
 			return
 		}
 		if _, err := mgr.OpenStore(libID); err != nil {

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -272,4 +273,22 @@ func seedLibraryPhotos(t *testing.T, mgr *lib.Manager, photoIDs ...string) (libI
 		}
 	}
 	return l.ID
+}
+
+// An existing gallery's ID from the request becomes a folder name when the
+// draft is built; one that would leave the destination's folder is refused.
+func TestCollectRefusesAGalleryIDThatIsNoFolderName(t *testing.T) {
+	dir := t.TempDir()
+	chStore := channels.NewStore(dir, dir)
+	if err := chStore.Save(&channels.Channel{Slug: "website", Name: "Website", Format: "jpeg", Quality: 85, GalleryExport: true}); err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	registerDraftRoutes(mux, nil, chStore, channels.NewDraftStore(chStore))
+	req := httptest.NewRequest(http.MethodPost, "/api/library/lib1/channels/website/drafts", strings.NewReader(`{"photoIDs":["p1"],"postID":"../../elsewhere"}`))
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("status %d, want 400: %s", rec.Code, rec.Body)
+	}
 }

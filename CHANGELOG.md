@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file.
 ## [Unreleased]
 
 ### Security
+- **A website album's folder name from the shared album register or a sidecar was used as it stood.** A changed register file naming `../…` could have made "Rebuild site" remove folders outside the website. A name that would leave the albums folder is no longer used.
+- **A draft added to an existing gallery took the gallery's ID from the request as a folder name.** One naming `../…` could have made a publish write outside the destination's folder. It is refused, when collected and again when built; a destination's name from an address is checked the same way before it becomes a folder.
+- **The remote folder of an upload destination is checked** for what a remote shell would run (`$(…)`, `;`, quotes, line breaks): rsync hands it to the remote shell, which older rsync versions do not protect.
+- The sitemap escapes the website's address (an `&` in it made the sitemap invalid), and the ZIP download names its file the way the other downloads do.
 - **Moving a gallery trusted the gallery ID written in its `gallery.json`** for the folders it moved. A changed file naming `../…` could have made a move take a folder outside the destination's output folder. The move now uses only the checked ID from the address.
 
 ## [0.26.0] - 2026-12-05

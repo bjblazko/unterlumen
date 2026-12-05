@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sync"
 
 	"huepattl.de/unterlumen/internal/media"
@@ -83,10 +84,22 @@ func (s *Store) absoluteOutputPath(path string) string {
 	return filepath.Join(s.boundary, path)
 }
 
+// slugRe is a destination's slug: lower-case letters, digits and inner
+// hyphens, as it is made from the name when a destination is created.
+var slugRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$|^[a-z0-9]$`)
+
+// ValidSlug says s can be a destination's slug.
+func ValidSlug(s string) bool { return slugRe.MatchString(s) }
+
 // OutputDir returns the effective output directory for the given channel slug,
 // always as an absolute path. The channel's output folder (see outputPaths)
 // wins; otherwise the default <outputBaseDir>/channels/<slug>/ path is used.
 func (s *Store) OutputDir(slug string) string {
+	// The slug comes from a request's address too; one that is not a slug
+	// names a folder that is never there, rather than one beside it.
+	if !ValidSlug(slug) {
+		return filepath.Join(s.outputBase, "channels", ".invalid")
+	}
 	if ch, err := s.Get(slug); err == nil && ch.OutputPath != "" {
 		return ch.OutputPath
 	}

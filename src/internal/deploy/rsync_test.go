@@ -413,3 +413,19 @@ func TestTargetFromConfigRefusesWordsReadAsOptions(t *testing.T) {
 		}
 	}
 }
+
+func TestRemotePathCannotRunCommands(t *testing.T) {
+	base := map[string]string{"host": "example.org", "user": "me"}
+	for _, bad := range []string{"/srv/$(touch x)", "/srv/a;rm -rf ~", "/srv/`id`", "-e/srv", "/srv/a|b", "/srv/a\nb", "/srv/'x'"} {
+		cfg := map[string]string{"host": base["host"], "user": base["user"], "remotePath": bad}
+		if _, err := TargetFromConfig(cfg); err == nil {
+			t.Errorf("remote folder %q accepted", bad)
+		}
+	}
+	for _, good := range []string{"/srv/fotos", "/home/me/Alte Fotos (2009)", "/var/www/über"} {
+		cfg := map[string]string{"host": base["host"], "user": base["user"], "remotePath": good}
+		if _, err := TargetFromConfig(cfg); err != nil {
+			t.Errorf("remote folder %q refused: %v", good, err)
+		}
+	}
+}

@@ -9,6 +9,7 @@ import (
 	"image"
 	"io"
 	"io/fs"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -147,7 +148,7 @@ func serveZipFile(w http.ResponseWriter, path, name string) {
 		w.Header().Set("Content-Length", fmt.Sprintf("%d", info.Size()))
 	}
 	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, name))
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
 	io.Copy(w, f) //nolint:errcheck
 }
 
@@ -339,6 +340,10 @@ func resolveAlbumTarget(draft *channels.Draft, channelDir string, sites *site.St
 	}
 
 	t.postID = draft.Target.PostID
+	// drafts.json is a file; its gallery ID becomes a folder name here.
+	if !site.SafeFolderName(t.postID) {
+		return t, http.StatusBadRequest, fmt.Errorf("invalid gallery id %q", t.postID)
+	}
 	switch {
 	case galleryMode:
 		t.outDir = filepath.Join(channelDir, t.postID)

@@ -52,11 +52,29 @@ type Album struct {
 
 // AlbumFolderName returns the filesystem folder name for an album.
 // New albums get a slug; albums without one fall back to PostID for backward compatibility.
+//
+// The slug and the postID come from files others can write — the shared
+// album register, a photo's sidecar — and become a folder under albums/,
+// which a rebuild may remove. A value that would leave that folder (a path
+// separator, "..", a leading dot) is never used: the folder is then
+// "invalid-album", which nothing else is called.
 func AlbumFolderName(album Album) string {
-	if album.Slug != "" {
+	if SafeFolderName(album.Slug) {
 		return album.Slug
 	}
-	return album.PostID
+	if album.Slug == "" && SafeFolderName(album.PostID) {
+		return album.PostID
+	}
+	return invalidAlbumFolder
+}
+
+const invalidAlbumFolder = "invalid-album"
+
+// SafeFolderName says a name from outside can be one folder inside
+// another: not empty, no path separator, not "." or "..", no leading dot
+// (no hidden folder), no NUL.
+func SafeFolderName(name string) bool {
+	return name != "" && !strings.ContainsAny(name, "/\\\x00") && !strings.HasPrefix(name, ".")
 }
 
 // slugify converts a title into a URL-safe lowercase slug.

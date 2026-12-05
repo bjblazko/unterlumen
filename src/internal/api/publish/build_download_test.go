@@ -3,6 +3,7 @@ package publish
 import (
 	"archive/zip"
 	"bytes"
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -55,7 +56,9 @@ func TestBuildDownloadZipsTheKnownPhotos(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
-	if ct, cd := rec.Header().Get("Content-Type"), rec.Header().Get("Content-Disposition"); ct != "application/zip" || cd != `attachment; filename="insta-export.zip"` {
+	ct, cd := rec.Header().Get("Content-Type"), rec.Header().Get("Content-Disposition")
+	disposition, params, err := mime.ParseMediaType(cd)
+	if ct != "application/zip" || err != nil || disposition != "attachment" || params["filename"] != "insta-export.zip" {
 		t.Errorf("headers = %q, %q", ct, cd)
 	}
 	names := zipNames(t, rec.Body.Bytes())
