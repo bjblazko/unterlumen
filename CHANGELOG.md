@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-05
+
 ### Security
 - **A website album's folder name from the shared album register or a sidecar was used as it stood.** A changed register file naming `../…` could have made "Rebuild site" remove folders outside the website. A name that would leave the albums folder is no longer used.
 - **A draft added to an existing gallery took the gallery's ID from the request as a folder name.** One naming `../…` could have made a publish write outside the destination's folder. It is refused, when collected and again when built; a destination's name from an address is checked the same way before it becomes a folder.
