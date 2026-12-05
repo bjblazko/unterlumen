@@ -44,6 +44,10 @@ func SidecarPath(photoPath string) string {
 //
 // A video's NFO file, where the metadata editor writes about it (ADR-0060),
 // travels with it the same way.
+//
+// It never writes over another photo's sidecar (ErrSidecarTaken; callers
+// check SidecarTaken before they move the photo), and a sidecar another
+// photo of the same name shares is copied, never taken (sidecar_names.go).
 func CarrySidecar(op func(src, dst string) error, srcPhoto, dstPhoto string) error {
 	src := SidecarPath(srcPhoto)
 	if src == srcPhoto {
@@ -58,6 +62,14 @@ func CarrySidecar(op func(src, dst string) error, srcPhoto, dstPhoto string) err
 	}
 	if !fileExists(src) {
 		return nil
+	}
+	if SidecarTaken(srcPhoto, dstPhoto) {
+		return ErrSidecarTaken
+	}
+	// Shared with another photo of the same name: that one keeps it, and
+	// the photo going gets a copy.
+	if SharesSidecar(srcPhoto) {
+		return copyNew(src, SidecarPath(dstPhoto))
 	}
 	return op(src, SidecarPath(dstPhoto))
 }

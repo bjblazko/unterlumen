@@ -506,14 +506,25 @@ func (p *publishRun) touchedSiteAlbum(siteAlbums []site.Album, items []site.Gall
 func mergePhotoItems(existing []site.Photo, results []buildResult) []site.GalleryItem {
 	items := site.BuildGalleryItems(existing)
 	have := make(map[string]bool, len(items))
+	havePhoto := make(map[string]bool, len(items))
 	for _, it := range items {
 		have[it.Filename] = true
+		if it.PhotoID != "" {
+			havePhoto[it.PhotoID] = true
+		}
 	}
 	for _, res := range results {
 		if res.Error != "" || res.Filename == "" || have[res.Filename] {
 			continue
 		}
+		// The same photo added again: it was written under a name of its
+		// own (freeExportName); that second file goes, the album keeps one.
+		if res.PhotoID != "" && havePhoto[res.PhotoID] {
+			dropExtraFile(res)
+			continue
+		}
 		have[res.Filename] = true
+		havePhoto[res.PhotoID] = true
 		items = append(items, site.GalleryItem{
 			PhotoID:       res.PhotoID,
 			Filename:      res.Filename,
@@ -523,6 +534,17 @@ func mergePhotoItems(existing []site.Photo, results []buildResult) []site.Galler
 		})
 	}
 	return items
+}
+
+// dropExtraFile removes a photo's export and thumbnail written a second time.
+func dropExtraFile(res buildResult) {
+	if res.OutputPath == "" {
+		return
+	}
+	os.Remove(res.OutputPath) //nolint:errcheck
+	if res.ThumbFilename != "" {
+		os.Remove(filepath.Join(filepath.Dir(res.OutputPath), res.ThumbFilename)) //nolint:errcheck
+	}
 }
 
 func noneBuilt(results []buildResult) bool {

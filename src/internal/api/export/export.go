@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"mime"
 	"net/http"
 	"os"
@@ -271,6 +272,7 @@ func handleExportSave(root string, serverRole bool) http.HandlerFunc {
 
 func processExportBatch(root string, files []string, dest, format string, opts media.ExportOptions, serverRole bool) []exportResult {
 	var results []exportResult
+	names := map[string]int{}
 	for _, relPath := range files {
 		absPath, ok := resolveFilePath(root, serverRole, relPath)
 		if !ok {
@@ -282,8 +284,7 @@ func processExportBatch(root string, files []string, dest, format string, opts m
 			results = append(results, exportResult{File: relPath, Error: err.Error()})
 			continue
 		}
-		outPath := filepath.Join(dest, media.ExportedName(filepath.Base(relPath), format))
-		if err := os.WriteFile(outPath, data, 0644); err != nil {
+		if err := writeNewFile(dest, media.ExportedName(filepath.Base(relPath), format), data, names); err != nil {
 			results = append(results, exportResult{File: relPath, Error: err.Error()})
 			continue
 		}
@@ -423,10 +424,34 @@ func addOriginal(zw *zip.Writer, absPath, name string) error {
 	return err
 }
 
-// uniqueEntryName returns name, or "name (2).ext" and so on when it is taken.
+// writeNewFile writes data into dest under name, or "name (2).ext" and so on
+// when the batch or the folder already has that name: an export never
+// writes over a file — another photo's of the same name, or the original
+// itself when exported into its own folder.
+func writeNewFile(dest, name string, data []byte, names map[string]int) error {
+	for {
+		candidate := uniqueEntryName(names, name)
+		f, err := os.OpenFile(filepath.Join(dest, candidate), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if errors.Is(err, fs.ErrExist) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := f.Write(data); err != nil {
+			f.Close()
+			return err
+		}
+		return f.Close()
+	}
+}
+
+// uniqueEntryName returns name, or "name (2).ext" and so on when it is taken,
+// letter case ignored: "A.jpg" and "a.jpg" are one file on macOS.
 func uniqueEntryName(names map[string]int, name string) string {
-	names[name]++
-	n := names[name]
+	key := strings.ToLower(name)
+	names[key]++
+	n := names[key]
 	if n == 1 {
 		return name
 	}

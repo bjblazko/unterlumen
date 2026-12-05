@@ -12,6 +12,15 @@ All notable changes to this project are documented in this file.
 - The sitemap escapes the website's address (an `&` in it made the sitemap invalid), and the ZIP download names its file the way the other downloads do.
 - **Moving a gallery trusted the gallery ID written in its `gallery.json`** for the folders it moved. A changed file naming `../…` could have made a move take a folder outside the destination's output folder. The move now uses only the checked ID from the address.
 
+### Fixed
+- **Exporting into a folder wrote over files.** Two photos of one name — `IMG_0001.jpg` from two folders, the HEIF and the JPEG of one shot — left one export, and exporting a JPEG into its own folder replaced the original with its smaller, stripped copy. An export now never writes over a file: the second is `IMG_0001 (2).jpg`. The ZIP's names ignore letter case the same way.
+- **Batch rename could overwrite photos and sidecars.** On macOS and a NAS share "A.jpg" and "a.jpg" are one file, and a sidecar belongs to the name before the extension, so "X.jpg" and "X.heic" shared one: two new names of that kind overwrote a photo or a sidecar. Both now count as one name and get a number; the HEIF and the JPEG of one shot may keep sharing theirs. A new name whose sidecar is another photo's is refused.
+- **Renaming one photo overwrote another photo's sidecar** (A.jpg renamed to B.jpg beside B.heic); it is refused now. A rename that only changes letter case (img.jpg → IMG.jpg) works, where it was refused as "already there".
+- **Moving or renaming one photo of a HEIF + JPEG pair took the shared sidecar from the other.** The other keeps it; the photo going takes a copy. A photo whose sidecar would land on another photo's at the destination is not moved, instead of moving and leaving its sidecar behind.
+- **Moving or copying a folder into one of its own folders** copied it into itself again and again until the path was too long. It is refused.
+- **Publishing two photos of one name into one gallery** wrote one file over the other, and the gallery showed one of them only. The second is named `…_2.jpg`.
+- A copy keeps the date its file was last changed, which sorts photos without a date in their EXIF.
+
 ## [0.26.0] - 2026-12-05
 
 ### Added

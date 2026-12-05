@@ -224,3 +224,15 @@ func TestMoveTakesTheFolderFromTheAddressNotTheStatefile(t *testing.T) {
 		t.Error("a postID in gallery.json moved a folder out of the output folder")
 	}
 }
+
+// Two photos of one name in one gallery wrote one file.
+func TestFreeExportNameKeepsTwoPhotosOfOneName(t *testing.T) {
+	dir := t.TempDir()
+	if n := freeExportName(dir, "web_20260101T000000Z_IMG_0001", ".jpg"); n != "web_20260101T000000Z_IMG_0001.jpg" {
+		t.Errorf("first %s", n)
+	}
+	os.WriteFile(filepath.Join(dir, "web_20260101T000000Z_IMG_0001.jpg"), nil, 0o644) //nolint:errcheck
+	if n := freeExportName(dir, "web_20260101T000000Z_IMG_0001", ".jpg"); n != "web_20260101T000000Z_IMG_0001_2.jpg" {
+		t.Errorf("second %s", n)
+	}
+}

@@ -1,7 +1,9 @@
 package batchrename
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -137,35 +139,55 @@ func validateNoErrors(mappings []batchRenameMapping) ([]batchRenameResult, bool)
 	return nil, false
 }
 
+// checkExternalCollisions refuses the batch when a new name, or its sidecar,
+// would land on a file that is not one of those being renamed — compared as
+// the disk sees it, so "IMG.jpg" is the same file as "img.jpg" on macOS.
 func checkExternalCollisions(root string, mappings []batchRenameMapping) ([]batchRenameResult, bool) {
-	renameSet := make(map[string]struct{})
+	var members []os.FileInfo
 	for _, m := range mappings {
 		if abs, ok := pathguard.SafePath(root, m.File); ok {
-			renameSet[abs] = struct{}{}
+			for _, p := range []string{abs, media.SidecarPath(abs)} {
+				if info, err := os.Stat(p); err == nil {
+					members = append(members, info)
+				}
+			}
 		}
 	}
-
 	for _, m := range mappings {
 		abs, ok := pathguard.SafePath(root, m.File)
 		if !ok {
 			continue
 		}
-		destPath := filepath.Join(filepath.Dir(abs), m.NewName)
-		if _, inSet := renameSet[destPath]; inSet {
-			continue
-		}
-		if _, err := os.Stat(destPath); err == nil {
-			results := make([]batchRenameResult, len(mappings))
-			for i, mm := range mappings {
-				results[i] = batchRenameResult{
-					File:  mm.File,
-					Error: fmt.Sprintf("destination '%s' already exists", mm.NewName),
-				}
+		dest := filepath.Join(filepath.Dir(abs), m.NewName)
+		for _, p := range []string{dest, media.SidecarPath(dest)} {
+			if takenByOther(p, members) {
+				return collisionResults(mappings, filepath.Base(p)), true
 			}
-			return results, true
 		}
 	}
 	return nil, false
+}
+
+// takenByOther says path is a file other than the batch's own.
+func takenByOther(path string, members []os.FileInfo) bool {
+	info, err := os.Stat(path)
+	if err != nil {
+		return false
+	}
+	for _, m := range members {
+		if os.SameFile(info, m) {
+			return false
+		}
+	}
+	return true
+}
+
+func collisionResults(mappings []batchRenameMapping, name string) []batchRenameResult {
+	results := make([]batchRenameResult, len(mappings))
+	for i, mm := range mappings {
+		results[i] = batchRenameResult{File: mm.File, Error: fmt.Sprintf("destination '%s' already exists", name)}
+	}
+	return results
 }
 
 type renamePair struct {
@@ -221,12 +243,29 @@ func executeTwoPassRename(pairs []renamePair) []batchRenameResult {
 			os.Rename(tempPath, p.absPath)                     // attempt restore
 			media.CarrySidecar(os.Rename, tempPath, p.absPath) //nolint:errcheck
 		} else {
-			media.CarrySidecar(os.Rename, tempPath, finalPath) //nolint:errcheck
+			carryRenamedSidecar(tempPath, finalPath)
 			results[i] = batchRenameResult{File: p.relFile, Success: true}
 		}
 	}
 
 	return results
+}
+
+// carryRenamedSidecar takes the photo's sidecar from its temporary name to
+// its new one. The HEIF and the JPEG of one shot renamed to one name both
+// arrive with the same sidecar; the second, a copy of it, is dropped
+// rather than left behind under the temporary name.
+func carryRenamedSidecar(tempPath, finalPath string) {
+	err := media.CarrySidecar(os.Rename, tempPath, finalPath)
+	if !errors.Is(err, media.ErrSidecarTaken) {
+		return
+	}
+	tempSidecar, finalSidecar := media.SidecarPath(tempPath), media.SidecarPath(finalPath)
+	a, errA := os.ReadFile(tempSidecar)
+	b, errB := os.ReadFile(finalSidecar)
+	if errA == nil && errB == nil && bytes.Equal(a, b) {
+		os.Remove(tempSidecar) //nolint:errcheck
+	}
 }
 
 // renamedPairs are the [old, new] absolute paths of the files renamed.

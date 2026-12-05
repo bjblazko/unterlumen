@@ -382,7 +382,7 @@ class OrganizePane {
 // path the server's message repeats.
 function failureLine(r) {
     const name = String(r.file || '').split('/').pop();
-    const reason = String(r.error || '').split(': ').pop();
+    const reason = serverText(String(r.error || '').split(': ').pop());
     return name ? `${name}: ${reason}` : reason;
 }
 

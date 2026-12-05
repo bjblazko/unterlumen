@@ -53,7 +53,7 @@ class ProgressDialog {
                 const result = await this._action(item);
                 this._results.push(result);
                 if (result && !result.success && result.error) {
-                    errors.push({ file: item, error: result.error });
+                    errors.push({ file: item, error: serverText(result.error) });
                 }
             } catch (err) {
                 this._results.push({ success: false, error: err.message });

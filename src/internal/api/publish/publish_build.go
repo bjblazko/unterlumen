@@ -190,6 +190,25 @@ var galleryThumbOpts = media.ExportOptions{
 	},
 }
 
+// freeExportName is stem+ext, or stem_2+ext and so on when the folder has it
+// already, letter case ignored: two photos of one name — IMG_0001 from two
+// folders, the HEIF and the JPEG of one shot — wrote one file, and the
+// gallery lost one of them. The first keeps the name the album rebuild
+// derives (exportedFilename).
+func freeExportName(dir, stem, ext string) string {
+	taken := map[string]bool{}
+	if entries, err := os.ReadDir(dir); err == nil {
+		for _, e := range entries {
+			taken[strings.ToLower(e.Name())] = true
+		}
+	}
+	name := stem + ext
+	for n := 2; taken[strings.ToLower(name)]; n++ {
+		name = fmt.Sprintf("%s_%d%s", stem, n, ext)
+	}
+	return name
+}
+
 // exportExt is the extension of a channel's exported files.
 func exportExt(ch *channels.Channel) string {
 	if ch.Format == "jpeg" {
@@ -217,8 +236,7 @@ func buildOne(store *lib.Store, ch *channels.Channel, pub media.Publication, ts,
 		return buildResult{PhotoID: photoID, Error: "export: " + err.Error()}
 	}
 
-	base := strings.TrimSuffix(filepath.Base(pathHint), filepath.Ext(pathHint))
-	outName := ch.Slug + "_" + ts + "_" + base + exportExt(ch)
+	outName := freeExportName(outDir, ch.Slug+"_"+ts+"_"+strings.TrimSuffix(filepath.Base(pathHint), filepath.Ext(pathHint)), exportExt(ch))
 	outPath := filepath.Join(outDir, outName)
 
 	if err := os.WriteFile(outPath, exported, 0o644); err != nil {

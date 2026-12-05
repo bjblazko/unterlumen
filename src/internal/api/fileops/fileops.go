@@ -203,6 +203,10 @@ func applyFileOp(root string, files []string, destDir string, op func(src, dst s
 			continue
 		}
 		dstPath := filepath.Join(destDir, filepath.Base(srcPath))
+		if err := checkDestination(srcPath, dstPath); err != nil {
+			done.results = append(done.results, fileOpResult{File: file, Error: err.Error()})
+			continue
+		}
 		if err := op(srcPath, dstPath); err != nil {
 			done.results = append(done.results, fileOpResult{File: file, Error: err.Error()})
 			continue
@@ -334,8 +338,14 @@ func handleRename(root string, cache *media.ScanCache, libMgr *library.Manager) 
 		}
 
 		dstPath := filepath.Join(filepath.Dir(srcPath), req.Name)
-		if _, err := os.Stat(dstPath); err == nil {
+		// "IMG.jpg" for "img.jpg" is the same file on macOS and a NAS share:
+		// only its letter case changes, which is allowed.
+		if dstInfo, err := os.Stat(dstPath); err == nil && !os.SameFile(srcInfo, dstInfo) {
 			http.Error(w, "something with that name is already there. Choose another name.", http.StatusConflict)
+			return
+		}
+		if !srcInfo.IsDir() && media.SidecarTaken(srcPath, dstPath) {
+			http.Error(w, "a photo of that name is already there with its own sidecar. Choose another name.", http.StatusConflict)
 			return
 		}
 
@@ -446,6 +456,42 @@ func walkDirEntries(root, dirPath string) (files, dirs []string, err error) {
 	return files, dirs, nil
 }
 
+// checkDestination refuses what a copy or move must not do: a folder into
+// itself or a folder inside it — it was copied into itself again and again
+// until the path grew too long — and a photo whose sidecar would overwrite
+// another photo's at the destination.
+func checkDestination(src, dst string) error {
+	info, err := os.Stat(src)
+	if err != nil {
+		return err
+	}
+	if info.IsDir() {
+		if inside(dst, src) {
+			return fmt.Errorf("a folder cannot go into itself")
+		}
+		return nil
+	}
+	if media.SidecarTaken(src, dst) {
+		return media.ErrSidecarTaken
+	}
+	return nil
+}
+
+// inside says path lies in dir or below it, both compared with their
+// symlinks resolved: on macOS /var is /private/var, and a path given one
+// way and a folder the other were not seen as one.
+func inside(path, dir string) bool {
+	parent := filepath.Dir(path)
+	if r, err := filepath.EvalSymlinks(parent); err == nil {
+		parent = r
+	}
+	if r, err := filepath.EvalSymlinks(dir); err == nil {
+		dir = r
+	}
+	rel, err := filepath.Rel(dir, parent)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
 func copyFile(src, dst string) error {
 	info, err := os.Stat(src)
 	if err != nil {
@@ -464,17 +510,22 @@ func copyFile(src, dst string) error {
 	}
 	defer srcFile.Close()
 
-	dstFile, err := os.Create(dst)
+	// O_EXCL: a file that appeared since the check is not written over.
+	dstFile, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		return err
 	}
-	defer dstFile.Close()
-
 	if _, err := io.Copy(dstFile, srcFile); err != nil {
+		dstFile.Close()
 		os.Remove(dst)
 		return err
 	}
-	return nil
+	if err := dstFile.Close(); err != nil {
+		return err
+	}
+	// The copy keeps the date it was last changed: a photo without a date
+	// in its EXIF is sorted by it.
+	return os.Chtimes(dst, info.ModTime(), info.ModTime())
 }
 
 func copyDir(src, dst string) error {
