@@ -1,9 +1,11 @@
 # Changelog
 
-*Last modified: 2026-12-04*
+*Last modified: 2026-12-05*
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+
+## [0.26.0] - 2026-12-05
 
 ### Added
 - **Turn a photo in the viewer.** R turns it right, Shift+R left, and the ⋯ menu has Rotate right, Rotate left and Turn upside down. A JPEG turns without loss: only its orientation tag changes. PNG, WebP, GIF and HEIF have their pixels turned and are written anew, as a crop is — HEIF on a Mac only, where the items say so elsewhere — and the faces marked in the sidecar turn with them. A library shows the turned photo at once. See ADR-0065.
