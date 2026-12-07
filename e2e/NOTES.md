@@ -1,6 +1,6 @@
 # E2E Test Notes
 
-*Last modified: 2026-11-13*
+*Last modified: 2026-12-07*
 
 Non-obvious patterns and traps discovered during test development.
 
@@ -96,4 +96,4 @@ Headless Chromium in the e2e run has no WebGPU, so the 3D topics (Colour space, 
 
 ## Real face recognition
 
-`face-recognition.spec.js` is the project `faces` in `playwright.config.js`: a second web server on port 8086 serves `fixtures/faces-photos`, a copy of `e2e/faces` — 64 photos of invented people, generated with Gemini (`faces/ABOUT.md`) — with its own lib dir `fixtures/.unterlumen-faces`. The other specs keep their photos and counts; ports 8083–8085 and 8087–8089 belong to specs that start servers of their own (site-album-register, setup, server-sharing …), 8097 to the screenshots. `beforeAll` installs ONNX Runtime and the models through `POST /api/faces/install` when `recognition/` is missing, so the installer is tested too; `setup.sh` empties the lib dir but keeps `recognition/`, and the GitHub workflow caches it by the hash of `recognition.go`. `beforeAll` also removes the sidecars of an earlier run and every library, so the spec runs again without `npm run setup`. The tests are serial on one library and rely on what the detector does with these photos: the woman of portraits-12/22/44 is one group, her face in party-33 is not found. A library tile's `data-name` is the file name.
+`face-recognition.spec.js` is the project `faces` in `playwright.config.js`: a second web server on port 8086 serves `fixtures/faces-photos`, a copy of `e2e/faces` — 64 photos of invented people, generated with Gemini (`faces/ABOUT.md`) — with its own lib dir `fixtures/.unterlumen-faces`. The other specs keep their photos and counts; ports 8083–8085 and 8087 belong to specs that start servers of their own (site-album-register, setup, server-sharing …), 8098–8099 to library-sharing (8088 is taken by another program on the owner's Mac), 8097 to the screenshots. `beforeAll` installs ONNX Runtime and the models through `POST /api/faces/install` when `recognition/` is missing, so the installer is tested too; `setup.sh` empties the lib dir but keeps `recognition/`, and the GitHub workflow caches it by the hash of `recognition.go`. `beforeAll` also removes the sidecars of an earlier run and every library, so the spec runs again without `npm run setup`. The tests are serial on one library and rely on what the detector does with these photos: the woman of portraits-12/22/44 is one group, her face in party-33 is not found. A library tile's `data-name` is the file name.

@@ -12,8 +12,8 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const BINARY = path.resolve(ROOT, '..', 'unterlumen');
-const NAS = { port: 8088 };
-const MAC = { port: 8089 };
+const NAS = { port: 8098 };
+const MAC = { port: 8099 };
 const url = (inst) => `http://127.0.0.1:${inst.port}`;
 const photos_dir = (photo) => path.dirname(photo.pathHint);
 
