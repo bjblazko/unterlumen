@@ -45,7 +45,7 @@ func registerMoveRoutes(mux *http.ServeMux, mgr *lib.Manager, chStore *channels.
 
 func planGalleryMove(chStore *channels.Store, draftStore *channels.DraftStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		from, gs, status, err := movableGallery(chStore, r.PathValue("slug"), r.PathValue("postID"))
+		from, gs, status, err := shareLinkGallery(chStore, r.PathValue("slug"), r.PathValue("postID"))
 		if err != nil {
 			http.Error(w, err.Error(), status)
 			return
@@ -75,7 +75,7 @@ func moveGallery(mgr *lib.Manager, chStore *channels.Store, draftStore *channels
 			http.Error(w, "the destination to move to is missing", http.StatusBadRequest)
 			return
 		}
-		from, gs, status, err := movableGallery(chStore, r.PathValue("slug"), r.PathValue("postID"))
+		from, gs, status, err := shareLinkGallery(chStore, r.PathValue("slug"), r.PathValue("postID"))
 		if err != nil {
 			http.Error(w, err.Error(), status)
 			return
@@ -102,9 +102,9 @@ func moveGallery(mgr *lib.Manager, chStore *channels.Store, draftStore *channels
 	}
 }
 
-// movableGallery reads a gallery that can be moved at all: a share-link
-// destination's gallery that has been built here.
-func movableGallery(chStore *channels.Store, slug, postID string) (*channels.Channel, *site.GalleryState, int, error) {
+// shareLinkGallery reads a gallery of a share-link destination that has been
+// built here: one that can be moved, or have photos taken out.
+func shareLinkGallery(chStore *channels.Store, slug, postID string) (*channels.Channel, *site.GalleryState, int, error) {
 	if chStore == nil {
 		return nil, nil, http.StatusServiceUnavailable, errors.New("channel store not available")
 	}
@@ -113,7 +113,7 @@ func movableGallery(chStore *channels.Store, slug, postID string) (*channels.Cha
 		return nil, nil, http.StatusNotFound, errors.New("destination not found: " + slug)
 	}
 	if !ch.GalleryExport || ch.SiteExport {
-		return nil, nil, http.StatusBadRequest, errors.New("only a gallery of a share-link destination can move; a website album's address names its website")
+		return nil, nil, http.StatusBadRequest, errors.New("only a gallery of a share-link destination can do this; a website album lives in its website")
 	}
 	dir, ok := pathguard.SafePath(chStore.OutputDir(slug), postID)
 	if !ok || postID == "" {

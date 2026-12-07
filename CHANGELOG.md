@@ -5,6 +5,9 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Take photos out of a published gallery.** A share-link gallery's page shows the photos it holds — also those whose originals are deleted — and *Take out of the gallery…* removes the chosen ones from its page and download, deletes their copies here and on the upload host, and uploads the page again. Deleting an original, or publishing again, had kept a photo in the gallery and online.
+
 ## [0.26.1] - 2026-12-05
 
 ### Security

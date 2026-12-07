@@ -23,6 +23,7 @@ func Handle(mux *http.ServeMux, mgr *lib.Manager, chStore *channels.Store, draft
 	mux.HandleFunc("POST /api/channels/galleries/reachability", checkGalleryReachability())
 	registerDraftRoutes(mux, mgr, chStore, draftStore)
 	registerMoveRoutes(mux, mgr, chStore, draftStore)
+	registerGalleryPhotoRoutes(mux, mgr, chStore)
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

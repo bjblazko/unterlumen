@@ -475,6 +475,7 @@ class GalleriesPane {
                         <p class="gal-detail-state-line">${escapeHtml(galleryStateLine(row, ch, state, check))}</p>
                         ${this._detailActionHTML(row, galleryAction(row, check, ch))}
                         <section class="gal-pending" id="gal-pending"></section>
+                        <section class="gal-photos" id="gal-photos"></section>
                     </div>
 ${this._detailPanelHTML(row, ch, state, canEditVisibility)}
                 </div>
@@ -484,6 +485,10 @@ ${this._detailPanelHTML(row, ch, state, canEditVisibility)}
         this._wireVisibility(row, canEditVisibility);
         this._renderDangerZone(row, state);
         this._renderPendingPhotos(row);
+        // A published share-link gallery shows its photos, which can be taken out.
+        if (row.galleryExport && !this._channelBySlug(row.channelSlug)?.siteExport && state.key !== 'draft') {
+            new GalleryPhotos(this, row, this.container.querySelector('#gal-photos')).render();
+        }
         this.container.querySelector('#gal-move')?.addEventListener('click', () => new GalleryMove(this).open(row));
         if (this._afterMove) {
             new GalleryMove(this).showAfter(row, this._afterMove);
