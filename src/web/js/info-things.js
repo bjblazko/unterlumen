@@ -39,7 +39,7 @@ class InfoThings {
                 (editable ? `<button type="button" class="info-meta-del info-thing-remove" data-thing="${escapeHtml(f.name)}" title="${escapeHtml(drop)}" aria-label="${escapeHtml(drop)}">×</button>` : '') +
                 '</div>';
         });
-        return `<div class="info-things">${this._panel.section(t('Things'), rows)}</div>`;
+        return `<div class="info-things">${this._panel.section('Things', rows)}</div>`;
     }
 
     attachEvents(container) {

@@ -2394,7 +2394,7 @@ body.ui-hidden .viewer-filmstrip {
     margin-bottom: var(--space-1);
     cursor: pointer;
     display: flex;
-    justify-content: space-between;
+    gap: var(--space-2);
     align-items: center;
     user-select: none;
 }
@@ -2403,9 +2403,23 @@ body.ui-hidden .viewer-filmstrip {
     color: var(--fg);
 }
 
-.info-section-title .info-chevron {
-    font-size: 10px;
+/* One marker for every section that folds, the "All metadata" one too. */
+.info-chevron {
+    display: inline-block;
+    width: 12px;
+    font-size: 12px;
     line-height: 1;
+    text-align: center;
+    transition: transform 120ms ease-out;
+}
+
+.info-section.collapsed .info-chevron,
+.info-all-meta:not([open]) .info-chevron {
+    transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .info-chevron { transition: none; }
 }
 
 .info-section.collapsed .info-section-body {
@@ -6310,9 +6324,15 @@ body.slideshow-active .shell.sidebar-collapsed { grid-template-columns: minmax(0
     cursor: pointer;
     font-size: var(--text-sm);
     font-weight: 500;
-    padding: var(--space-2) var(--space-3);
-    list-style-position: inside;
+    padding: var(--space-2) var(--space-4);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    user-select: none;
 }
+
+.info-all-meta summary::-webkit-details-marker { display: none; }
 
 .info-all-meta-body {
     display: flex;

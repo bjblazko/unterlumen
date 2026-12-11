@@ -93,7 +93,7 @@ class InfoExif {
                 .map(k => this._panel.row(k, exifText(tags[k])))),
         ];
         return '<details class="info-all-meta"' + (open ? ' open' : '') + '>' +
-            '<summary>' + t('All metadata') + '</summary>' +
+            '<summary>' + infoChevronHTML() + '<span>' + t('All metadata') + '</span></summary>' +
             '<div class="info-all-meta-body">' + groups.join('') + '</div>' +
             '</details>';
     }

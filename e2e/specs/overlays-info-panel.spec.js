@@ -67,7 +67,10 @@ test.describe('Info panel', () => {
     // every navigation and quietly undo what the persistence test asserts.
     test.beforeEach(async ({ page }) => {
         await page.goto('/#folders');
-        await page.evaluate(() => localStorage.setItem('info-all-metadata-open', '0'));
+        await page.evaluate(() => {
+            localStorage.setItem('info-all-metadata-open', '0');
+            localStorage.removeItem('info-collapsed-sections');
+        });
         await page.goto('/#folders');
         await waitForAppReady(page);
         await navigateToFolder(page, 'folder-b');
@@ -83,7 +86,7 @@ test.describe('Info panel', () => {
     test('reads short list, then the map, then all metadata', async ({ page }) => {
         const titles = await page.locator('.info-section-title, .info-all-meta summary').allInnerTexts();
         // Section titles are uppercased by CSS; compare what they say.
-        const order = titles.map(t => t.replace(/[▸▾]/g, '').trim().toLowerCase());
+        const order = titles.map(t => t.replace(/[▸▾▼]/g, '').trim().toLowerCase());
         expect(order[0]).toBe('photo');
         expect(order[1]).toBe('location');
         expect(order).toContain('all metadata');
@@ -117,6 +120,31 @@ test.describe('Info panel', () => {
         await page.locator(`[data-name="${GPS_IMAGE}"]`).click();
         await openInfoPanel(page);
         await expect(page.locator('.info-all-meta')).toHaveAttribute('open', '');
+    });
+
+    // Every section folds with the same marker on the left, and what was
+    // folded stays folded for the next photo and after a reload.
+    test('a folded section stays folded, and every section has one marker on the left', async ({ page }) => {
+        const heads = page.locator('.info-section-title, .info-all-meta summary');
+        const count = await heads.count();
+        for (let i = 0; i < count; i++) {
+            const first = await heads.nth(i).evaluate(el => el.firstElementChild?.className);
+            expect(first).toBe('info-chevron');
+        }
+
+        const location = page.locator('.info-section-title[data-section="Location"]');
+        await expect(location).toHaveAttribute('aria-expanded', 'true');
+        await location.click();
+        await expect(page.locator('.info-section-title[data-section="Location"]')).toHaveAttribute('aria-expanded', 'false');
+
+        await page.reload();
+        await waitForAppReady(page);
+        await navigateToFolder(page, 'folder-b');
+        await waitForThumbnailsLoaded(page, 1);
+        await page.locator(`[data-name="${GPS_IMAGE}"]`).click();
+        await openInfoPanel(page);
+        await expect(page.locator('.info-section-title[data-section="Location"]')).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
+        await expect(page.locator('.info-section-title[data-section="Photo"]')).toHaveAttribute('aria-expanded', 'true');
     });
 
     // The map was loaded from an unversioned CDN URL that a major release of

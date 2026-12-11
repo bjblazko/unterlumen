@@ -1,9 +1,12 @@
 # Changelog
 
-*Last modified: 2026-12-05*
+*Last modified: 2026-12-11*
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+
+### Changed
+- **The info panel's sections fold the same way and remember it.** Every section, *All metadata* included, has one marker left of its title, pointing down when open and to the right when folded. A folded section stays folded for the next photo, when the panel is closed and opened again, and after a restart; a section never folded, a new one too, is open.
 
 ## [0.26.2] - 2026-12-07
 

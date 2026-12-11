@@ -1,6 +1,13 @@
 // Info side panel — displays file metadata and EXIF data
 
 const INFO_PANEL_KEY = 'info-panel';
+const COLLAPSED_SECTIONS_KEY = 'info-collapsed-sections';
+
+// The one marker of a section that folds, left of its title: pointing down
+// when open, turned to the right when folded (CSS turns it).
+function infoChevronHTML() {
+    return '<span class="info-chevron" aria-hidden="true">\u25bc</span>';
+}
 
 class InfoPanel {
     // Every panel built so far; those no longer on the page are dropped.
@@ -16,7 +23,9 @@ class InfoPanel {
         this.error = null;
         this.currentPath = null;
         this.loading = false;
-        this.collapsedSections = new Set();
+        // Folded sections are remembered across photos and sessions; a
+        // section never folded, a new one too, is open.
+        this.collapsedSections = InfoPanel.loadCollapsed();
         // Remembered across photos and sessions: opening it every time would
         // bury the short list again on the next photo.
         this.metadataOpen = localStorage.getItem('info-all-metadata-open') === '1';
@@ -325,6 +334,7 @@ class InfoPanel {
             el.addEventListener('click', () => {
                 const name = el.dataset.section;
                 if (!this.collapsedSections.delete(name)) this.collapsedSections.add(name);
+                localStorage.setItem(COLLAPSED_SECTIONS_KEY, JSON.stringify([...this.collapsedSections]));
                 this.render();
             });
         });
@@ -394,14 +404,21 @@ class InfoPanel {
         ].join('');
     }
 
+    static loadCollapsed() {
+        try {
+            const names = JSON.parse(localStorage.getItem(COLLAPSED_SECTIONS_KEY) || '[]');
+            return new Set(Array.isArray(names) ? names.filter(n => typeof n === 'string') : []);
+        } catch {
+            return new Set();
+        }
+    }
+
     section(title, rows) {
         const isCollapsed = this.collapsedSections.has(title);
         const cls = 'info-section' + (isCollapsed ? ' collapsed' : '');
-        const chevron = isCollapsed ? '\u25b8' : '\u25be';
         return '<div class="' + cls + '">' +
-            '<div class="info-section-title" data-section="' + escapeHtml(title) + '">' +
-                '<span>' + t(title) + '</span>' +
-                '<span class="info-chevron">' + chevron + '</span>' +
+            '<div class="info-section-title" data-section="' + escapeHtml(title) + '" aria-expanded="' + !isCollapsed + '">' +
+                infoChevronHTML() + '<span>' + t(title) + '</span>' +
             '</div>' +
             '<div class="info-section-body">' + rows.join('') + '</div>' +
             '</div>';
