@@ -5,6 +5,9 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **A histogram at the top of the info panel**, of the photo's brightness or of its red, green and blue (switch Brightness · RGB, remembered). Below it: brightness and whether the photo is low or high key, contrast, tonal range, how much of the shadows and highlights is clipped, colourfulness, colour cast (warm, cool, a green or magenta tint) and the main colours with their share. Measured in the browser from a thumbnail; nothing is sent or stored.
+
 ### Changed
 - **The info panel's sections fold the same way and remember it.** Every section, *All metadata* included, has one marker left of its title, pointing down when open and to the right when folded. A folded section stays folded for the next photo, when the panel is closed and opened again, and after a restart; a section never folded, a new one too, is open.
 

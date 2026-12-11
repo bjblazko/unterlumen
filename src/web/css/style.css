@@ -6313,6 +6313,77 @@ body.slideshow-active .shell.sidebar-collapsed { grid-template-columns: minmax(0
     background: var(--line);
 }
 
+/* --- Info panel: histogram and the photo's tones and colours --- */
+
+.info-histogram-mode {
+    margin: var(--space-1) 0 var(--space-2);
+}
+
+.info-histogram {
+    display: block;
+    width: 100%;
+    height: 64px;
+    border-bottom: 1px solid var(--line);
+}
+
+/* While the thumbnail is measured: the chart's room, empty. */
+.info-histogram-wait {
+    height: calc(var(--control-h-sm) + 64px + var(--space-3));
+}
+
+.hist-luma { fill: var(--fg-3); }
+
+/* The channels are data, coloured as what they count (ADR-0030,
+   "A histogram's channels"); where two or three overlap the mix shows. */
+.hist-r { fill: rgb(220 50 47 / 0.55); }
+.hist-g { fill: rgb(40 160 70 / 0.55); }
+.hist-b { fill: rgb(50 100 220 / 0.55); }
+
+.info-histogram-axis {
+    display: flex;
+    justify-content: space-between;
+    margin: var(--space-1) 0 var(--space-2);
+    font-size: 11px;
+    color: var(--fg-3);
+}
+
+.info-colours {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-1) var(--space-3);
+}
+
+.info-colour {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+}
+
+.info-colour-swatch {
+    width: 12px;
+    height: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    box-sizing: border-box;
+}
+
+.viewer .info-histogram { border-bottom-color: var(--overlay-line-soft); }
+.viewer .hist-luma { fill: var(--overlay-fg-3); }
+.viewer .info-histogram-axis { color: var(--overlay-fg-3); }
+.viewer .info-colour-swatch { border-color: var(--overlay-line-soft); }
+.viewer .info-histogram-mode { border-color: var(--overlay-line-soft); }
+.viewer .info-histogram-mode button {
+    background: transparent;
+    color: var(--overlay-fg-3);
+}
+.viewer .info-histogram-mode button + button { border-left-color: var(--overlay-line-soft); }
+.viewer .info-histogram-mode button[aria-pressed="true"] {
+    background: var(--overlay-fg);
+    color: #111213;
+}
+
 /* --- Info panel: short list, map, then everything else folded away --- */
 
 .info-all-meta {

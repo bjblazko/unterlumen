@@ -42,6 +42,7 @@ class InfoPanel {
         this._people = new InfoPeople(this);
         this._things = new InfoThings(this);
         this._exif = new InfoExif(this);
+        this._histogram = new InfoHistogram(this);
         this._records = new InfoRecords(this);
         this._iptc = new InfoIPTC(this);
         this.render();
@@ -340,6 +341,7 @@ class InfoPanel {
         });
         if (this._metaContext) this._records.attachEvents(this.container, this._metaContext);
         if (this.data) this._iptc.attachEvents(this.container);
+        if (this.data) this._histogram.attachEvents(this.container);
         if (this.folderData) this._folders.attachEvents();
         if (this.data) {
             this._people.attachEvents(this.container);
@@ -384,7 +386,8 @@ class InfoPanel {
         }
     }
 
-    // The panel reads top to bottom in the order a photo is looked at: the few
+    // The panel reads top to bottom in the order a photo is looked at: its
+    // tones and colours at a glance, the few
     // facts that matter while culling, then where it was taken, then — folded
     // away — everything the file knows (ADR-0029's info panel rules).
     renderData(d) {
@@ -393,6 +396,7 @@ class InfoPanel {
         const used = new Set();
         return [
             this._records.titleField(ctx, d.exif),
+            this._histogram.render(d, this.currentPath),
             this._exif.shortList(d, tags, used),
             this._people.render(),
             this._things.render(),

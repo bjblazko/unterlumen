@@ -83,12 +83,13 @@ test.describe('Info panel', () => {
         await expect(page.locator('.info-all-meta')).toBeAttached({ timeout: 10_000 });
     });
 
-    test('reads short list, then the map, then all metadata', async ({ page }) => {
+    test('reads histogram, short list, then the map, then all metadata', async ({ page }) => {
         const titles = await page.locator('.info-section-title, .info-all-meta summary').allInnerTexts();
         // Section titles are uppercased by CSS; compare what they say.
         const order = titles.map(t => t.replace(/[▸▾▼]/g, '').trim().toLowerCase());
-        expect(order[0]).toBe('photo');
-        expect(order[1]).toBe('location');
+        expect(order[0]).toBe('histogram');
+        expect(order[1]).toBe('photo');
+        expect(order[2]).toBe('location');
         expect(order).toContain('all metadata');
 
         // The map is right there for a photo that has coordinates.
@@ -170,7 +171,7 @@ test.describe('Info panel', () => {
     });
 
     test('the short list carries what you cull by', async ({ page }) => {
-        const photo = page.locator('.info-section').first();
+        const photo = page.locator('.info-section:has([data-section="Photo"])').first();
         await expect(photo).toContainText('Name');
         await expect(photo).toContainText('Format');
         // Exposure is decoded, not the raw EXIF rational.
