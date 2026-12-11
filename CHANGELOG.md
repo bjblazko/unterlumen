@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-11
+
 ### Added
 - **A histogram at the top of the info panel**, of the photo's brightness or of its red, green and blue (switch Brightness · RGB, remembered). Below it: brightness and whether the photo is low or high key, contrast, tonal range, how much of the shadows and highlights is clipped, colourfulness, colour cast (warm, cool, a green or magenta tint) and the main colours with their share. Measured in the browser from a thumbnail; nothing is sent or stored.
 
