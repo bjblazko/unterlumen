@@ -44,8 +44,12 @@ test.describe('Photos of a gallery', () => {
             data: { publishedAt: '2026-03-01T12:00:00Z' }, timeout: 90_000,
         });
         expect(gen.status()).toBe(200);
-        const rows = await (await request.get('/api/channels/galleries')).json();
-        postID = rows.find(r => r.channelSlug === SLUG).postID;
+        // The ID from this publish: folders of earlier runs stay in the
+        // output folder (deleting a destination keeps its output) with the
+        // same date, so "the first gallery of the destination" was one of
+        // them half the time, with a photo already taken out.
+        const done = (await gen.text()).split('\n').filter(l => l.startsWith('data: ') && l.includes('"complete"')).pop();
+        postID = JSON.parse(done.slice('data: '.length)).postID;
         const chs = await (await request.get('/api/channels/')).json();
         outDir = path.join(chs.find(c => c.slug === SLUG).outputDir, postID);
     });
@@ -53,6 +57,7 @@ test.describe('Photos of a gallery', () => {
     test.afterAll(async ({ request }) => {
         if (libID) await request.delete(`/api/library/${libID}`);
         await request.delete(`/api/channels/${SLUG}`).catch(() => {});
+        if (outDir) fs.rmSync(outDir, { recursive: true, force: true });
         purgeOwnPublications();
     });
 

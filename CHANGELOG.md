@@ -8,7 +8,11 @@ All notable changes to this project are documented in this file.
 ### Added
 - **A histogram at the top of the info panel**, of the photo's brightness or of its red, green and blue (switch Brightness · RGB, remembered). Below it: brightness and whether the photo is low or high key, contrast, tonal range, how much of the shadows and highlights is clipped, colourfulness, colour cast (warm, cool, a green or magenta tint) and the main colours with their share. Measured in the browser from a thumbnail; nothing is sent or stored.
 
+### Security
+- **Go 1.27.5**, which fixes six vulnerabilities in Go's standard library that `govulncheck` found reachable, among them excessive allocations when parsing the destination avatar upload (GO-2026-7037 to 7039, 7049, 7051, 7052).
+
 ### Changed
+- Dependencies brought up to date: SQLite driver modernc.org/sqlite 1.64.0 (faster reading of rows, statements no longer prepared again), MapLibre GL JS 6.22.0 (a removed map no longer stays in memory), D3 7.9.2, ONNX Runtime 1.32.0 for new installations of People and Things, golang.org/x packages and purego 0.11.3.
 - **The info panel's sections fold the same way and remember it.** Every section, *All metadata* included, has one marker left of its title, pointing down when open and to the right when folded. A folded section stays folded for the next photo, when the panel is closed and opened again, and after a restart; a section never folded, a new one too, is open.
 
 ## [0.26.2] - 2026-12-07

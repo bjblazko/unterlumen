@@ -1,6 +1,6 @@
 # ADR-0038: MapLibre 6 as an ES module, without a bundler
 
-*Last modified: 2026-11-03*
+*Last modified: 2026-12-11*
 
 ## Status
 
@@ -62,3 +62,14 @@ Unterlumen's maps:
 
 The package has the same layout; `maplibre-gl-shared.mjs` is still empty
 and is not vendored. The license text is unchanged.
+
+## Addendum 2026-12-11: 6.22.0
+
+Updated from 6.16.0 to 6.22.0 in patch management. The release notes of
+6.17.0 to 6.22.0 list no breaking changes and no security fixes; among the
+fixes are a map removed after a WebGL context loss staying in memory and a
+tile reload timer keeping a removed map alive (6.21.0), both of which the
+info panel's map, built and removed with every photo, can meet. The package
+now also has an empty `maplibre-gl-shared.mjs`, which nothing imports; it is
+not vendored. The tarball matched the npm registry's SHA-512, and the
+license is unchanged.

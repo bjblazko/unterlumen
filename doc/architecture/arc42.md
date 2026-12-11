@@ -1,6 +1,6 @@
 # arc42 Architecture Documentation — Unterlumen
 
-*Last modified: 2026-12-05*
+*Last modified: 2026-12-11*
 
 ## 1. Introduction and Goals
 
@@ -497,7 +497,7 @@ Quality
 | ffmpeg not installed on target system | Medium | Low | HEIF files fail gracefully; all other formats work. Error message guides user. |
 | Large directories (10k+ files) slow to list | Low | Medium | Mitigated: in-memory scan cache and deferred EXIF extraction ([ADR-0011](adr/0011-scan-cache-deferred-exif.md)) |
 | `innerHTML` re-rendering causes flicker | Low | Low | Could switch to incremental DOM updates if UX suffers |
-| ONNX Runtime's C API changes the order of its function table | Low | High | The table is append-only by Microsoft's rule; `internal/onnx` asks for version 17 and pins the download to 1.31.0 ([ADR-0051](adr/0051-faces-onnx-runtime-without-cgo.md)) |
+| ONNX Runtime's C API changes the order of its function table | Low | High | The table is append-only by Microsoft's rule; `internal/onnx` asks for version 17 and pins the download to 1.32.0 ([ADR-0051](adr/0051-faces-onnx-runtime-without-cgo.md)) |
 
 ## 12. Glossary
 

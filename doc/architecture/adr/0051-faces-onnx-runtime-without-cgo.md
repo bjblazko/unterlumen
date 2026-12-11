@@ -1,6 +1,6 @@
 # ADR-0051: Faces found on this computer, with ONNX Runtime loaded without cgo
 
-*Last modified: 2026-12-04*
+*Last modified: 2026-12-11*
 
 ## Status
 
@@ -322,3 +322,14 @@ before (`internal/toolinstall/onnxruntime.go`). It is a separate build from
 the GitHub archive's library (33 MB instead of 44 MB on macOS) with the same
 API; installations that have the old one keep it. The macOS wheel needs
 macOS 14. *Your data* names PyPI instead of GitHub.
+
+## Amendment 2026-12-11: ONNX Runtime 1.32.0
+
+Updated the pinned download from 1.31.0 to 1.32.0 in patch management, still
+from PyPI. Its release notes remove the ACL and the provider-bridge TensorRT
+RTX execution providers and deprecate parts of the compile API; Unterlumen
+uses the CPU provider and API version 17, which stays. The four wheels'
+SHA-256 and sizes come from PyPI's metadata. The face and things e2e tests
+passed with a freshly downloaded 1.32.0. An installation that has a runtime
+keeps it (`RuntimeInstalled` asks only whether the library is there); only
+new installations take 1.32.0. Microsoft's GitHub repository answers again.

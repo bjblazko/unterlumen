@@ -10,7 +10,7 @@ import (
 	"huepattl.de/unterlumen/internal/onnx"
 )
 
-const ortVersion = "1.31.0"
+const ortVersion = "1.32.0"
 
 // ortDownloads take ONNX Runtime's C library from Microsoft's Python
 // packages on PyPI: since 2026-11-17 github.com/microsoft/onnxruntime, with
@@ -19,28 +19,28 @@ const ortVersion = "1.31.0"
 // The macOS wheel needs macOS 14 or later.
 var ortDownloads = map[string]download{
 	"darwin/arm64": {
-		url:    ortWheel("b3/bd/2ac094311163b803e3626c3937461d6900934bd56cca7601f6150ff860c3", "macosx_14_0_arm64"),
-		sha256: "aaab9b3af536b06ca27ab5e35e3d429c97457ce76cf298af103f687e8b9975c0",
+		url:    ortWheel("6f/a4/480cd367bc135dd9951c89d461cc6af6be9302cd2ce91e231f6cb0e7ee1b", "macosx_14_0_arm64"),
+		sha256: "d52510bbbcc880c13b826f7d75cdf33ac5cf0bb864d960000fc29ce73f0cb83e",
 		entry:  "onnxruntime/capi/libonnxruntime." + ortVersion + ".dylib",
-		size:   20882054,
+		size:   22519308,
 	},
 	"linux/amd64": {
-		url:    ortWheel("6c/44/1e9e762b95b7da0a8424913a1ed7c38cdaf88624a3c41ddba24ebac88bc9", "manylinux_2_28_x86_64"),
-		sha256: "5e129d6c56abd53e659cb70f00a108d6824086470ff99c2e47a82e5786563db3",
+		url:    ortWheel("a3/81/55845186c20cba59f614991f4065dea148e48eeb9749893768c85ce64327", "manylinux_2_28_x86_64"),
+		sha256: "99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8",
 		entry:  "onnxruntime/capi/libonnxruntime.so." + ortVersion,
-		size:   23760984,
+		size:   27780211,
 	},
 	"linux/arm64": {
-		url:    ortWheel("53/1a/561b43ca1536d9e81d1785bb8a1a260a9e314ef6d04976ba0411c652bda1", "manylinux_2_28_aarch64"),
-		sha256: "35758d7606d578ec5b9d65f6e8a1f488013194c3f6097038a3223cb26d35ef9a",
+		url:    ortWheel("4a/8f/1e43fb994513c7c7a9c6965272ef89d963c1bd4080993a6267bf913701d1", "manylinux_2_28_aarch64"),
+		sha256: "e36c187006e7a7c8b8d6d57f1a209dd63f52430dca6c282b177718ad6b841054",
 		entry:  "onnxruntime/capi/libonnxruntime.so." + ortVersion,
-		size:   21420804,
+		size:   23196724,
 	},
 	"windows/amd64": {
-		url:    ortWheel("be/ed/b12cea136ccd7b03d924f46b8393faf7ceac21115c0c50e729faa248cf23", "win_amd64"),
-		sha256: "09d56445c1753e66e0912de69d3f0184016ad9a191dcd6925bf5dd570d2bfbe5",
+		url:    ortWheel("a9/3e/27039badc39a1b01628b6b40b1ff1bf4a886e6dfb2f311c483606b7c86f7", "win_amd64"),
+		sha256: "efe7456952c243a05a53d5b8732953625144642c2f3989094277f6217f0c0c40",
 		entry:  "onnxruntime/capi/onnxruntime.dll",
-		size:   14888841,
+		size:   16698767,
 	},
 }
 
