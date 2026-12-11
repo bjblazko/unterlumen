@@ -171,7 +171,10 @@ func (f *photoFilter) addExifText(filters map[string]string) {
 			f.cond(`p.id IN (SELECT photo_id FROM exif_entries WHERE field=? AND value=?)`, field, val)
 			continue
 		}
-		f.join("ef", `JOIN exif_index %[1]s ON %[1]s.photo_id=p.id AND %[1]s.field=? AND TRIM(TRIM(%[1]s.value,'"'))=?`, field, val)
+		// A set read once through the (field, value) index: the value is
+		// stored quoted, so the comparison cannot use the index itself, and
+		// as a join SQLite unquoted every photo's value again.
+		f.cond(`p.id IN (SELECT photo_id FROM exif_index WHERE field=? AND TRIM(TRIM(value,'"'))=?)`, field, val)
 	}
 }
 
@@ -183,25 +186,12 @@ func (f *photoFilter) addExifNumeric(filters map[string]NumericFilter) {
 			f.join("en", `JOIN exif_index %[1]s ON %[1]s.photo_id=p.id AND %[1]s.field=? AND %[1]s.numeric_value BETWEEN ? AND ?`, field, r.Min, r.Max)
 			continue
 		}
-		f.cond(`(
-			EXISTS (
-				SELECT 1 FROM exif_index e35
-				WHERE e35.photo_id = p.id AND e35.field = 'FocalLengthIn35mmFilm'
-				  AND e35.numeric_value BETWEEN ? AND ?
-			)
-			OR (
-				NOT EXISTS (
-					SELECT 1 FROM exif_index e35
-					WHERE e35.photo_id = p.id AND e35.field = 'FocalLengthIn35mmFilm'
-					  AND e35.numeric_value IS NOT NULL
-				)
-				AND EXISTS (
-					SELECT 1 FROM exif_index efl
-					WHERE efl.photo_id = p.id AND efl.field = 'FocalLength'
-					  AND efl.numeric_value BETWEEN ? AND ?
-				)
-			)
-		)`, r.Min, r.Max, r.Min, r.Max)
+		// Sets made once, never EXISTS per photo (ADR-0045): correlated, it
+		// walked three subqueries for every photo of the library.
+		f.cond(`(p.id IN (SELECT photo_id FROM exif_index WHERE field = 'FocalLengthIn35mmFilm' AND numeric_value BETWEEN ? AND ?)
+			OR (p.id NOT IN (SELECT photo_id FROM exif_index WHERE field = 'FocalLengthIn35mmFilm' AND numeric_value IS NOT NULL)
+				AND p.id IN (SELECT photo_id FROM exif_index WHERE field = 'FocalLength' AND numeric_value BETWEEN ? AND ?)))`,
+			r.Min, r.Max, r.Min, r.Max)
 	}
 }
 
@@ -298,8 +288,10 @@ func (f *photoFilter) addMeta(opts ListPhotosOpts) {
 		if opts.FacesMax != nil {
 			hi = *opts.FacesMax
 		}
-		f.cond(`(EXISTS (SELECT 1 FROM photo_faces_found ff WHERE ff.photo_id = p.id)
-			AND (SELECT COUNT(*) FROM faces fc WHERE fc.photo_id = p.id) BETWEEN ? AND ?)`, lo, hi)
+		// Counted once for every photo whose faces were looked for, then
+		// taken as a set; per photo it was a subquery each.
+		f.cond(`p.id IN (SELECT ff.photo_id FROM photo_faces_found ff LEFT JOIN faces fc ON fc.photo_id = ff.photo_id
+			GROUP BY ff.photo_id HAVING COUNT(fc.photo_id) BETWEEN ? AND ?)`, lo, hi)
 	}
 	// A list of the person's photos, made once: as EXISTS on p.id, SQLite
 	// walked all of their faces again for every photo, minutes in a large

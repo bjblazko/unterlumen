@@ -9,7 +9,14 @@ import (
 
 // ExifFields returns the sorted distinct field names present in the exif_index.
 func (s *Store) ExifFields() ([]string, error) {
-	rows, err := s.db.Query(`SELECT DISTINCT field FROM exif_index ORDER BY field`)
+	// From one field name to the next through the (field, value) index, a
+	// hundred seeks: DISTINCT read every row of the index, 1.6 million in a
+	// library of 33,000 photos, four seconds when not cached.
+	rows, err := s.db.Query(`WITH RECURSIVE f(field) AS (
+			SELECT MIN(field) FROM exif_index
+			UNION ALL
+			SELECT (SELECT MIN(field) FROM exif_index WHERE field > f.field) FROM f WHERE f.field IS NOT NULL
+		) SELECT field FROM f WHERE field IS NOT NULL`)
 	if err != nil {
 		return nil, err
 	}

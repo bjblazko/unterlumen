@@ -12,6 +12,8 @@ All notable changes to this project are documented in this file.
 - **Go 1.27.5**, which fixes six vulnerabilities in Go's standard library that `govulncheck` found reachable, among them excessive allocations when parsing the destination avatar upload (GO-2026-7037 to 7039, 7049, 7051, 7052).
 
 ### Changed
+- **Faster over the network, above all on a phone from the NAS.** Text answers are compressed: the statistics travel at a third to half their size, and the page's scripts, 3.8 MB on every load because nothing could tell the browser they were unchanged, now come once and are then confirmed in a few bytes. A folder's thumbnails are no longer sent and read again on every visit (ADR-0067).
+- **Searching by camera, lens, film simulation or 35 mm focal length is two to five times faster**, and no longer runs a check per photo that could block a large library; the list of EXIF fields for the search opens in 0.03 s instead of up to 4 s.
 - Dependencies brought up to date: SQLite driver modernc.org/sqlite 1.64.0 (faster reading of rows, statements no longer prepared again), MapLibre GL JS 6.22.0 (a removed map no longer stays in memory), D3 7.9.2, ONNX Runtime 1.32.0 for new installations of People and Things, golang.org/x packages and purego 0.11.3.
 - **The info panel's sections fold the same way and remember it.** Every section, *All metadata* included, has one marker left of its title, pointing down when open and to the right when folded. A folded section stays folded for the next photo, when the panel is closed and opened again, and after a restart; a section never folded, a new one too, is open.
 

@@ -1,10 +1,8 @@
 package api
 
 import (
-	"huepattl.de/unterlumen/internal/birthdays"
 	"io/fs"
 	"net/http"
-	"strings"
 
 	"huepattl.de/unterlumen/internal/api/batchrename"
 	"huepattl.de/unterlumen/internal/api/browse"
@@ -23,6 +21,8 @@ import (
 	apisetup "huepattl.de/unterlumen/internal/api/setup"
 	apithings "huepattl.de/unterlumen/internal/api/things"
 	apitimeline "huepattl.de/unterlumen/internal/api/timeline"
+	"huepattl.de/unterlumen/internal/api/transfer"
+	"huepattl.de/unterlumen/internal/birthdays"
 	"huepattl.de/unterlumen/internal/channels"
 	"huepattl.de/unterlumen/internal/jobs"
 	"huepattl.de/unterlumen/internal/library"
@@ -113,20 +113,6 @@ func NewRouter(boundary, startPath, homePath string, webFS fs.FS, serverRole boo
 		apithings.Handle(mux, libMgr, jobReg)
 	}
 
-	mux.Handle("/", noCacheAssets(http.FileServer(http.FS(webFS))))
-	return mux
-}
-
-// noCacheAssets wraps a handler and adds Cache-Control: no-cache for JS and CSS
-// files so browsers always revalidate after a binary update rather than serving
-// stale embed.FS content (embed files have a fixed zero modification time, which
-// causes the same ETag across builds).
-func noCacheAssets(h http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		p := r.URL.Path
-		if strings.HasSuffix(p, ".js") || strings.HasSuffix(p, ".css") {
-			w.Header().Set("Cache-Control", "no-cache")
-		}
-		h.ServeHTTP(w, r)
-	})
+	mux.Handle("/", transfer.Assets(webFS))
+	return transfer.Gzip(mux)
 }

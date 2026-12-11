@@ -1,8 +1,11 @@
 package browse
 
 import (
+	"fmt"
 	"net/http"
+	"os"
 	"strconv"
+	"time"
 
 	"huepattl.de/unterlumen/internal/library"
 	"huepattl.de/unterlumen/internal/media"
@@ -37,6 +40,9 @@ func handleThumbnail(root string, libMgr *library.Manager) http.HandlerFunc {
 
 		size := parseThumbnailSize(r.URL.Query().Get("size"))
 		quality := parseThumbnailQuality(r.URL.Query().Get("quality"))
+		if unchangedThumbnail(w, r, absPath, size, quality) {
+			return
+		}
 		ctx := r.Context()
 
 		// Library fast path: if this file is indexed in a library, serve the
@@ -146,4 +152,27 @@ func serveThumbnail(w http.ResponseWriter, data []byte, contentType string) {
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Write(data)
+}
+
+// thumbnailsSince stamps every thumbnail's tag with this server's start: a
+// new version may draw thumbnails differently, and after a restart the
+// browser takes each one once more.
+var thumbnailsSince = strconv.FormatInt(time.Now().UnixNano(), 36)
+
+// unchangedThumbnail tags the thumbnail by its photo's file, and answers 304
+// when the browser has it already. Without a tag a folder's thumbnails were
+// sent again on every visit, each read again from the NAS.
+func unchangedThumbnail(w http.ResponseWriter, r *http.Request, absPath string, size int, quality string) bool {
+	info, err := os.Stat(absPath)
+	if err != nil {
+		return false
+	}
+	etag := fmt.Sprintf(`"%s-%x-%x-%d-%s"`, thumbnailsSince, info.ModTime().UnixNano(), info.Size(), size, quality)
+	w.Header().Set("ETag", etag)
+	w.Header().Set("Cache-Control", "no-cache")
+	if r.Header.Get("If-None-Match") == etag {
+		w.WriteHeader(http.StatusNotModified)
+		return true
+	}
+	return false
 }

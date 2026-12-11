@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -136,6 +137,34 @@ func TestPersonFilterIsNotCorrelated(t *testing.T) {
 	}
 }
 
+// The EXIF filters of a search are sets read once too: the 35 mm focal
+// length was three EXISTS per photo, and a text value was unquoted again for
+// every photo of the library.
+func TestExifFiltersAreNotCorrelated(t *testing.T) {
+	s := listFixture(t)
+	fromSQL, whereSQL, args := newPhotoFilter(ListPhotosOpts{
+		Filters:        map[string]string{"Model": "X-T50", "LensModel": "XF23"},
+		NumericFilters: map[string]NumericFilter{"FocalLength35": {Min: 30, Max: 40}},
+	}).sql()
+	rows, err := s.db.Query(`EXPLAIN QUERY PLAN SELECT COUNT(*) `+fromSQL+` WHERE `+whereSQL, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var plan []string
+	for rows.Next() {
+		var id, parent, unused int
+		var detail string
+		if err := rows.Scan(&id, &parent, &unused, &detail); err != nil {
+			t.Fatal(err)
+		}
+		plan = append(plan, detail)
+	}
+	if joined := strings.Join(plan, "; "); strings.Contains(joined, "CORRELATED") {
+		t.Fatalf("an EXIF filter runs once per photo: %s", joined)
+	}
+}
+
 func TestThingFilterIsNotCorrelated(t *testing.T) {
 	s := listFixture(t)
 	fromSQL, whereSQL, args := newPhotoFilter(ListPhotosOpts{Things: []string{"dog", "sea"}}).sql()
@@ -215,5 +244,23 @@ func TestRatingFilterCountsStars(t *testing.T) {
 	}
 	if n := count(RatingNone); n != len(res.Photos)-2 {
 		t.Errorf("without stars: %d photos, want %d", n, len(res.Photos)-2)
+	}
+}
+
+// The field names come sorted and once each, read by skipping through the
+// index rather than reading all of it.
+func TestExifFieldsAreSortedAndDistinct(t *testing.T) {
+	got, err := listFixture(t).ExifFields()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"FNumber", "FilmSimulation", "FocalLength", "FocalLengthIn35mmFilm", "ISOSpeedRatings", "LensModel", "Model"}
+	for _, w := range want {
+		if !slices.Contains(got, w) {
+			t.Errorf("missing %s in %v", w, got)
+		}
+	}
+	if !slices.IsSorted(got) || len(slices.Compact(slices.Clone(got))) != len(got) {
+		t.Errorf("not sorted and distinct: %v", got)
 	}
 }
