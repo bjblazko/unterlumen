@@ -4,7 +4,8 @@
 // galleries through the API, on port 8097.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,7 +32,22 @@ export function preparePhotos(tmp) {
     cpSync(path.join(REPO, 'e2e/faces'), path.join(root, 'Friends'), { recursive: true });
     for (const note of ['ABOUT.md', 'LICENSE']) rmSync(path.join(root, 'Friends', note));
     addVersions(root);
+    addOwnersPhotos(root);
     return root;
+}
+
+// The owner's own photos, when there: nature and places without people,
+// shrunk to 1600 px with their metadata, so Statistics and the 3D views have
+// thousands of points instead of a hundred. Never in git; cloned (APFS),
+// which takes no time and no room.
+const OWNERS_PHOTOS = process.env.STAGE_PHOTOS || path.join(os.homedir(), 'Pictures/Unterlumen-Film');
+
+function addOwnersPhotos(root) {
+    if (!existsSync(OWNERS_PHOTOS)) return;
+    for (const dir of readdirSync(OWNERS_PHOTOS, { withFileTypes: true })) {
+        if (!dir.isDirectory() || dir.name.startsWith('.')) continue;
+        execFileSync('cp', ['-cR', path.join(OWNERS_PHOTOS, dir.name), path.join(root, dir.name)]);
+    }
 }
 
 // Versions of one Travel photo for Duplicates: a copy, a smaller one for
@@ -135,7 +151,8 @@ const PEOPLE = {
 
 async function seedPeople(lib) {
     if (!(await api('GET', '/api/faces')).installed) await api('POST', '/api/faces/install');
-    for (let i = 0; i < 300; i++) {
+    // With the owner's photos a first pass takes a while: up to 20 minutes.
+    for (let i = 0; i < 1200; i++) {
         const o = await api('GET', `/api/library/${lib.id}/people`);
         if (!o.pending && !o.finding) break;
         await new Promise(r => setTimeout(r, 1000));

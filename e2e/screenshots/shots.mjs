@@ -22,7 +22,8 @@ export async function openFolder(page, name) {
     await dir.waitFor();
     if (await page.evaluate(() => matchMedia('(hover: none)').matches)) await dir.tap();
     else await dir.dblclick();
-    await page.waitForSelector(`.crumb[data-path="${name}"]`);
+    // Attached, not visible: a narrow page shortens the crumbs.
+    await page.waitForSelector(`.crumb[data-path="${name}"]`, { state: 'attached' });
     await page.locator(IMAGE).first().waitFor();
 }
 

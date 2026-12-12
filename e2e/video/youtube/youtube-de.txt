@@ -1,0 +1,39 @@
+=== TITEL → ins Feld „Titel“ ===
+Unterlumen - Deine Fotos. Dein Browser. Null Cloud.
+
+=== BESCHREIBUNG → alles bis zum nächsten === in die Beschreibungsbox ===
+Unterlumen ist eine kostenlose Open-Source-Fotoverwaltung, die auf deinem eigenen Rechner oder NAS läuft und sich im Browser öffnet. Sichte, bewerte, ordne und veröffentliche deine Fotos dort, wo sie schon liegen, mit Gesichtserkennung, Objektsuche, Karte, Zeitleiste und Statistik, alles lokal. Keine Cloud, kein Konto, keine Telemetrie.
+
+▶ Download und Produktseite: https://huepattl.de/de/products/unterlumen
+▶ Quellcode (Apache 2.0): https://github.com/bjblazko/unterlumen
+
+FUNKTIONEN
+• Fotoordner direkt sichten und aussortieren: Raster, Liste, schnelle Vorschauen, alles per Tastatur
+• Bewerten mit den Tasten 1 bis 5; Sterne, Titel und Schlagwörter landen in XMP-Sidecars, deine Dateien bleiben unverändert
+• Histogramm, Helligkeit, Kontrast, Beschnitt, Farbigkeit, Farbstich und Hauptfarben für jedes Foto
+• JPEGs verlustfrei drehen, zuschneiden, GPS-Ort setzen, in Stapeln umbenennen, umwandeln und exportieren
+• Duplikate: jede Kopie eines Fotos, über alle Bibliotheken gefunden
+• Bibliotheken: jeden Ordner indexieren, schnelle Suche nach Kamera, Objektiv, Datum, Farbe, Ort, Person und Ding
+• Gesichtserkennung auf deinem Rechner: einmal benennen und die Person in jedem Foto finden, mit Vorschlägen, die dazulernen
+• Objektsuche mit SigLIP 2: Tiere, Dinge und Szenen, in vielen Sprachen; falsch erkannte Objekte markieren, und die Bibliothek lernt dazu
+• Erinnerungen: dieser Tag in früheren Jahren, Reisen und Menschen, als Collagen
+• Karte mit Globus und 3D-Ansicht, und eine Zeitleiste aller Fotos
+• Statistik: Ausrüstung, Belichtung, Zeit, Farbe, Orte und Personen, als 2D-Diagramme und leuchtende 3D-Ansichten
+• Galerien als eigene statische Website veröffentlichen oder ein Album per nicht gelistetem Link auf deinem eigenen Webspace teilen; Fotos aus einer veröffentlichten Galerie nehmen oder sie verschieben, der Link bleibt
+• Metadaten bearbeiten: Datum, IPTC, Schlagwörter und Land aus GPS, offline
+• Videos auflisten und abspielen, HEIF und Fujifilm-Filmsimulationen werden unterstützt
+• Läuft auf macOS, Windows und Linux oder als Docker-Container auf deinem NAS; auf dem Handy zum Ansehen
+• Deutsch und Englisch
+
+KAPITEL
+0:00 Fotos sichten, bewerten und ansehen
+0:14 Personen und Dinge, erkannt auf deinem Rechner
+0:26 Erinnerungen, Karte, Zeitleiste und Statistik
+0:42 Galerien veröffentlichen, und auf dem Handy
+
+Musik: für dieses Video erzeugt. Stimme: synthetisch (Qwen3-TTS), lokal erzeugt.
+
+#fotografie #opensource #selfhosted
+
+=== TAGS → YouTube Studio, „Mehr anzeigen“, Feld „Tags“ (nicht in die Beschreibung) ===
+Fotoverwaltung, Fotos organisieren, Fotobrowser, Self-Hosted, Open Source, lokale Fotobibliothek, ohne Cloud, Datenschutz, Gesichtserkennung, Fotos aussortieren, Bildverwaltung, NAS, Docker, statische Website, Fotogalerie, Lightroom Alternative, Google Fotos Alternative, Fujifilm, HEIF, XMP Sidecar

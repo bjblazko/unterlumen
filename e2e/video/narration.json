@@ -1,0 +1,13 @@
+[
+  {"id": "01-tones", "at": "Every photo’s tones at a glance", "en": "Every photo's tones and colours, at a glance.", "de": "Tonwerte und Farben jedes Fotos, auf einen Blick."},
+  {"id": "02-things", "at": "Mark wrongly recognised objects…", "en": "Mark wrongly recognised objects, and your library learns.", "de": "Markiere falsch erkannte Objekte, und deine Bibliothek lernt dazu."},
+  {"id": "03-galleries", "at": "Take photos out of a published gallery", "en": "Galleries stay yours, even after you publish them.", "de": "Galerien bleiben deine, auch nach dem Veröffentlichen."},
+  {"id": "04-memories", "at": "This day in earlier years", "en": "Memories bring old days back.", "de": "Erinnerungen holen alte Tage zurück."},
+  {"id": "05-cull", "at": "Cull your photos where they are", "en": "Sort and rate your photos right where they are.", "de": "Sichte und bewerte deine Fotos genau dort, wo sie liegen."},
+  {"id": "06-people", "at": "People, recognised on your computer", "en": "People and things are recognised on your own computer.", "de": "Personen und Dinge erkennt Unterlumen auf deinem eigenen Rechner."},
+  {"id": "06b-naming", "at": "Name someone once…", "en": "Name someone once, and they are found in every photo.", "de": "Einmal benannt, wird jemand in jedem Foto gefunden."},
+  {"id": "07-map", "at": "Every photo on one map, in 3D too", "en": "On a map, and on a timeline.", "de": "Auf der Karte, und auf der Zeitleiste."},
+  {"id": "08-statistics", "at": "Statistics in nine topics", "en": "And your whole library, in numbers, colours and light.", "de": "Und deine ganze Bibliothek, in Zahlen, Farben und Licht."},
+  {"id": "09-phone", "at": "On your phone, too", "en": "On your phone, too.", "de": "Auch auf dem Handy.", "optional": true},
+  {"id": "10-end", "at": "end", "en": "Unterlumen. Your photos, no cloud.", "de": "Unterlumen. Deine Fotos, ohne Cloud."}
+]

@@ -1,115 +1,63 @@
 ---
 name: unterlumen-supercut
-description: Make the silent social-media supercut of Unterlumen — a square MP4 of about 40 s or more, in the dark theme, cut on the bars of 120 BPM so music can be laid on, showing the main features and the statistics (2D and 3D) with short captions. Use when the user asks for "the supercut", "a promo video", "a video for social media / Instagram / Mastodon", or to "redo the video" after a release or a visible change.
-allowed-tools: Bash, Read, Edit, Write
+description: Make the Unterlumen supercut films — 16:9 and 9:16, English and German, narrated by Lyra over the owner's own music at 120 BPM, about 50 s, dark theme, showing all the features (new ones among them, people prominently). Use when the user asks for "the supercut", "a promo video", "a video for YouTube / Instagram / social media", or to "redo the video" after a release or a visible change.
 ---
 
-# Supercut video
+# Supercut films
 
-A square (1080 × 1080, 30 fps, H.264, no sound) film of Unterlumen for social
-media, made by a script — never by screen recording by hand, never on the real
-installation.
+Films of Unterlumen made by script — never a screen recording by hand, never the real installation. One run makes them all:
 
-- `e2e/video/supercut.mjs` — runs on the same throwaway stage as the README
-  pictures (`e2e/screenshots/stage.mjs`: a copy of `src/examples` on port 8097
-  with a seeded library and galleries). It drives the app scene by scene in
-  Chrome (WebGPU, for the 3D view) and records what Chrome paints through the
-  DevTools screencast, **only while a scene moves**: each scene's `prepare` is
-  not filmed, its `act` is, for `bars` bars of music (one by default).
-- **Every cut falls on a bar** of 4/4 at `BPM` (120 → one bar = 2.0 s = 60
-  frames). The owner lays music of that tempo on from 0 s. Change `BPM` in
-  the script for another tempo; scenes then last a bar of that tempo.
-- **Dark theme** (the owner's default since 2026-11-03): the context is
-  `colorScheme: 'dark'` with `theme` = `dark` in localStorage.
-- Captions are drawn into the page in the app's own type (`caption()`); the
-  end card is a layer over the app (`endCard()`); the phone scene shows two
-  iframes of the app at phone width side by side.
-- The frames are written one by one — each scene exactly bars × bar length ×
-  30 frames, each the last frame Chrome painted by then — and ffmpeg encodes
-  them at 30 fps. Counting frames, not durations, keeps the cuts on the bars;
-  ffmpeg's concat with durations drifted by over a second.
-- Output: `e2e/video/out/unterlumen-supercut.mp4` (git-ignored).
+| | 16:9 (1920×1080) | 9:16 (1080×1920, Instagram, YouTube Shorts) |
+|---|---|---|
+| English | `…-en-landscape-{minimal,deep}.mp4` | `…-en-portrait-{minimal,deep}.mp4` |
+| German | `…-de-landscape-{minimal,deep}.mp4` | `…-de-portrait-{minimal,deep}.mp4` |
+
+in `e2e/video/out/` (git-ignored), with a `.srt` of the spoken lines beside each language and format, and the silent films in `out/silent/`. The square format is gone (the owner, 2026-12-12: "1:1 benötigen wir nicht mehr"); `SUPERCUT_FORMATS=square` still makes one.
+
+## The pieces
+
+- `e2e/video/supercut.mjs` — films every format × language on **one** stage (`e2e/screenshots/stage.mjs`, port 8097): the seed (library, faces, things, galleries) takes ~8 minutes with the owner's photos, each film ~3.5. Each scene's `prepare` is not filmed, its `act` is, for `bars` bars of 4/4 at 120 BPM (one bar = 2 s = 60 frames). German films show the German interface (`locale de-DE`), German captions (`CAPTIONS_DE`) and chart titles through `ui()` from `de.js`. Writes `out/silent/unterlumen-supercut-<lang>-<format>.mp4` and a `.json` of the scenes' start times.
+  - `SUPERCUT_FORMATS=landscape,portrait`, `SUPERCUT_LANGS=en,de`, or `SUPERCUT_FILMS=portrait:de,landscape:en` for single films.
+  - A scene that fails leaves `out/failed-<format>-<lang>.png`: look at it before guessing.
+- `e2e/video/music.mjs <minimal|deep|lofi> <bars> <out.wav>` — the music, synthesised (no samples, nothing to license), deterministic: the same style and bars give the same file. The owner chose **minimal** and **deep** (2026-12-11); a longer film takes more bars of the same music. Intro two bars, outro fades over the end card.
+- `e2e/video/narration.json` — Lyra's lines, English and German, each starting at a scene (`at`: its English caption; `end` is the end card). `optional: true` lets a line drop out where it does not fit.
+- `e2e/video/voice/<lang>/<id>.wav` — the lines spoken by **Lyra** (Qwen3-TTS voice designed for To Boldly Glow), loudness-normalised. Spoken on the AI PC with the `huepattl-tts-on-ai-pc` skill: lines files `[{id, text}]` per language, `~/tts/jobs/unterlumen-supercut/speak_raw.py` (imports To Boldly Glow's `synthesize.py`; the PC has no ffmpeg, so `loudnorm=I=-16:TP=-1.5:LRA=11` is done on the Mac). A changed line is spoken again; the others stay.
+- `e2e/video/soundtrack.mjs [--music minimal,deep]` — for every silent film: music of its length, the lines placed at their scenes (forward, then back from the film's end, so none speaks over another or past the end), the music ducked under the voice, −16 LUFS. Writes the mixes and the `.srt`.
+
+## The look
+
+- **All of Unterlumen, not an update film** (owner, 2026-12-12): culling and rating first, then the viewer (histogram, rotate), duplicates, library, **people in three scenes** (overview, naming with a suggestion, a person's photos), things (search, mark wrongly recognised objects, the library learns), memories, map, timeline, statistics 2D and 3D, galleries, phone, end card. New features take their place among them.
+- **No two neighbours alike**, a fixed beat, smooth motion: scroll only with `smoothScroll` (eased, per frame; the wheel's steps jumped), never `mouse.wheel`.
+- **Dark theme, colourful photos.** The stage takes the owner's people-free photos from `~/Pictures/Unterlumen-Film` (nature, flowers, Billerbeck, Rheidt, Dubai; shrunk to 1600 px with their metadata; two flood videos without sound) — never in git. The histogram steps through the tulips (`Natur und Blumen/_DSF1536.jpg` on); the 9:16 film through upright photos moved on the stage into `Natur und Blumen/Favourites`. Without that folder the examples stand in.
+- Scenes must not consume what a later film needs: the naming scene only hovers Yes; the things scene picks a thing the library learns from (a SigLIP find; a detector's is not learned from) and takes the first learned row.
 
 ## Make it
 
 ```bash
-cd src && go build -o ../unterlumen . && cd ../e2e && npm run supercut
+cd src && go build -o ../unterlumen . && cd ../e2e
+npm run supercut                 # all four silent films, ~25 min
+node video/soundtrack.mjs        # the eight mixes and the subtitles, ~2 min
 ```
-
-About 2 minutes. Needs ffmpeg, Google Chrome (the `chrome` channel) and a
-network connection (map tiles). The script prints the scenes and "N cuts on
-the bars of 120 BPM, F frames, S s"; the MP4 has exactly F frames.
 
 ## Check it — cheaply
 
-Do not watch the film frame by frame. One contact sheet and the last frame
-tell enough:
+Per film one contact sheet (the middle frame of every bar) and, for scenes that change photos, the brightness of the photo area every few frames — a black flash shows as a drop:
 
 ```bash
-S=<scratchpad>; V=e2e/video/out/unterlumen-supercut.mp4
-ffprobe -v error -show_entries format=duration -of csv=p=0 $V
-# the middle frame of every bar: one picture per scene, the end card last
-ffmpeg -v error -y -i $V -vf "select='eq(mod(n-30\,60)\,0)',scale=300:300,tile=5x4" -frames:v 1 -vsync vfr $S/contact.png
-ffmpeg -v error -y -sseof -0.5 -i $V -frames:v 1 -vf scale=540:540 $S/end.png
+V=e2e/video/out/silent/unterlumen-supercut-en-landscape.mp4
+ffmpeg -v error -y -i $V -vf "select='eq(mod(n-30\,60)\,0)',scale=-2:200,tile=7x4" -frames:v 1 -vsync vfr <scratchpad>/contact.jpg
 ```
 
-Read both images. Check: every scene has its caption and real content
-(thumbnails and map tiles loaded); no temporary path (`/private/var/…`,
-`unterlumen-shots-`) — `showHomePath` runs on every frame, iframes included;
-each bar shows its own scene (a scene bleeding into the next bar means a cut
-is off the beat); the last frame is the end card; length about 40 s.
+Check every scene has its caption and real content; no temporary path (`showHomePath`); German films in German; the end card last. Listen is the owner's job: say which clips end with sound in their last 0.25 s (a word may be cut).
 
-## Change it
+## YouTube
 
-- **Scenes** are the `scenes` array: `caption`, `bars`, `prepare(page)`,
-  `act(page)`; a 3D view of a topic is `stage3D(topic, title, caption)`.
-  Keep `act` within its bars (a longer motion is cut off; a shorter one
-  leaves the caption standing, which is fine). Reuse the shot
-  helpers (`ready`, `settle`, `openFolder`, `openLibrary` from
-  `e2e/screenshots/shots.mjs`).
-- **The two opening scenes must look different.** Folders shows a folder's
-  photos; the library scene shows the library's folder tiles with their
-  four-photo previews (and the info panel), never a second photo grid. The
-  owner noticed when a change made both photo grids.
-- **Selectors** that also exist in the info panel's mini map or in hidden
-  places need scoping (`.map-pane .maplibregl-ctrl-zoom-in`).
-- **A scene that does not move** paints no frame; `rec.start` flips a 1-pixel
-  element's colour so Chrome paints one.
-- **New features first, always.** Before each film, read the CHANGELOG since
-  the last film and give every user-visible feature since then a scene of
-  its own — the newest open the film (Memories and its Shuffle did on
-  2026-11-03). Keep the existing scenes too; the film may grow for them.
-- **Length**: about 40 s (2026-11-03: 19 bars plus the end card), longer
-  when new features ask for it; the statistics stay shown at length (2D and
-  3D). Captions short, English, sentence case, no exclamation marks
-  (CLAUDE.md copy rules).
-- **Memories** follow the browser's date: the scene sets
-  `page.clock.setFixedTime` to `memoriesDay(BASE)` (shots.mjs) and reloads.
-  Only `Date` stands still; timers keep running for the scenes after.
+`e2e/video/youtube/youtube-{en,de}.txt` hold title, description and tags; `youtube-en-description.txt` / `youtube-de-beschreibung.txt` the description alone (copies beside the films in `out/`). Update the chapters when the scenes move. Important words first; links to the product page in that language and GitHub; the features compactly (sharing by website and unlisted link included); chapters from `0:00`, each ≥ 10 s; a note that the music is made and the voice synthetic. Tags go into Studio's "Tags" field, not the description. A 9:16 film up to three minutes becomes a Short by itself; link it to the 16:9 video.
 
 ## On huepattl.de
 
-The page head of `/products/unterlumen` (EN and DE) shows a web copy:
-720 × 720, silent, playing while in view, Pause button
-(`src/js/hero-video.js`; not for reduced motion). After a new film, in
-`../huepattl.de`:
-
-```bash
-V=../unterlumen/e2e/video/out/unterlumen-supercut.mp4
-ffmpeg -v error -y -i $V -vf scale=720:720:flags=lanczos -c:v libx264 -preset slow -crf 28 \
-  -pix_fmt yuv420p -movflags +faststart -an src/products/unterlumen/supercut.mp4
-ffmpeg -v error -y -i $V -vf "select='eq(n\,870)',scale=720:720" -frames:v 1 -vsync vfr /tmp/poster.png \
-  && cwebp -quiet -q 80 /tmp/poster.png -o src/products/unterlumen/supercut-poster.webp
-```
-
-The poster is bar 15 (the Colour space, frame 870); pick another frame if the
-scenes moved. Update the caption's length ("in 40 seconds", both languages) if
-it changed, then build and deploy as that repo's deploy command says. The site's
-CSP needs `media-src 'self'` (in both Caddyfiles; it is there since
-2026-10-02).
+The product page head (EN and DE) plays a web copy, silent, while in view (`src/js/hero-video.js`). After new films, in `../huepattl.de`, make the web copy from the English 16:9 silent film and a poster frame from a colourful bar, then build and deploy as that repo says (CSP `media-src 'self'`).
 
 ## After
 
-Tell the owner the path, the length and what each scene shows. The film is a
-build product: do not commit it. The script and the skill are code: commit
-those like any change.
+Tell the owner the paths, the length and what changed. The films are build products: never commit them. The scripts, `narration.json`, the voice clips and this skill are code: commit those.

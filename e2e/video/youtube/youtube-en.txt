@@ -1,0 +1,39 @@
+=== TITLE → the "Title" field ===
+Unterlumen - Your photos. Your browser. Zero cloud.
+
+=== DESCRIPTION → everything down to the next === into the description box ===
+Unterlumen is a free, open-source photo manager that runs on your own computer or NAS and opens in your browser. Browse, cull, rate, organise and publish your photos where they already are, with face recognition, object search, a map, a timeline and statistics, all done locally. No cloud, no account, no telemetry.
+
+▶ Download and product page: https://huepattl.de/products/unterlumen
+▶ Source code (Apache 2.0): https://github.com/bjblazko/unterlumen
+
+FEATURES
+• Browse and cull your photo folders in place: justified grid, list, fast previews, keyboard first
+• Rate with the keys 1 to 5; stars, titles and keywords go into XMP sidecars, your files stay untouched
+• Histogram, brightness, contrast, clipping, colourfulness, colour cast and main colours for every photo
+• Rotate JPEGs without loss, crop, set the GPS location, batch rename, convert and export
+• Duplicates: every copy of a photo, found across your libraries
+• Libraries: index any folder, fast search by camera, lens, date, colour, place, person and thing
+• Face recognition on your computer: name someone once and find them in every photo, with suggestions that learn
+• Object search with SigLIP 2: animals, things and scenes, in many languages; mark wrongly recognised objects and the library learns
+• Memories: this day in earlier years, trips and people, laid out as collages
+• Map with globe and 3D view, and a timeline of all your photos
+• Statistics: equipment, exposure, time, colour, places and people, in 2D charts and glowing 3D views
+• Publish galleries as your own static website, or share an album by an unlisted link on your own webspace; take photos out of a published gallery or move it, the link stays
+• Metadata editor: dates, IPTC, keywords and country from GPS, offline
+• Videos listed and played, HEIF and Fujifilm film simulations supported
+• Runs on macOS, Windows and Linux, or as a Docker container on your NAS; read-only on your phone
+• English and German
+
+CHAPTERS
+0:00 Cull, rate and look at your photos
+0:14 People and things, found on your computer
+0:26 Memories, map, timeline and statistics
+0:42 Publish galleries, and on your phone
+
+Music: made for this video. Voice: synthetic (Qwen3-TTS), generated locally.
+
+#photography #opensource #selfhosted
+
+=== TAGS → YouTube Studio, "Show more", field "Tags" (not the description) ===
+photo manager, photo organizer, photo browser, self-hosted, open source, local photo library, no cloud, privacy, face recognition, photo culling, digital asset management, NAS, Docker, static website, photo gallery, Lightroom alternative, Google Photos alternative, Fujifilm, HEIF, XMP sidecar
