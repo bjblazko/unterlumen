@@ -89,6 +89,15 @@ async function caption(page, text) {
             padding: '12px 20px', borderRadius: '4px', whiteSpace: 'nowrap',
         });
         document.body.appendChild(el);
+        // Never over a map's attribution (OpenStreetMap's licence asks for
+        // it to be seen): above it instead.
+        const box = el.getBoundingClientRect();
+        for (const a of document.querySelectorAll('.maplibregl-ctrl-attrib')) {
+            const r = a.getBoundingClientRect();
+            if (r.width && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top) {
+                el.style.bottom = `${innerHeight - r.top + 12}px`;
+            }
+        }
     }, text);
 }
 
@@ -257,7 +266,8 @@ const scenes = [
             let first = FIRST_COLOURFUL;
             if (upright) {
                 await openFolder(page, 'Natur und Blumen');
-                await page.locator(`.dir-item[data-name="${UPRIGHT}"]`).first().dblclick();
+                await page.locator(`.dir-item[data-name="${UPRIGHT}"]`).first().click();
+                await page.keyboard.press('Enter');
                 await page.locator(`[data-type="image"][data-name="${UPRIGHT_PHOTOS[0]}"]`).or(page.locator(`[data-type="image"][data-name="${UPRIGHT_PHOTOS[1]}"]`)).first().waitFor();
                 first = await page.locator('[data-type="image"]').first().getAttribute('data-name'); // the grid's own order
             } else {

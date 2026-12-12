@@ -20,10 +20,12 @@ export async function settle(page, ms = 800) {
 export async function openFolder(page, name) {
     const dir = page.locator(`.dir-item[data-name="${name}"]`).first();
     await dir.waitFor();
+    // Select, then Enter: a double click while the page still settles only
+    // selects the folder, and a second one on its name starts renaming it.
+    const crumb = page.locator(`.crumb[data-path="${name}"]`); // attached, not visible: a narrow page shortens the crumbs
     if (await page.evaluate(() => matchMedia('(hover: none)').matches)) await dir.tap();
-    else await dir.dblclick();
-    // Attached, not visible: a narrow page shortens the crumbs.
-    await page.waitForSelector(`.crumb[data-path="${name}"]`, { state: 'attached' });
+    else { await dir.click(); await page.keyboard.press('Enter'); }
+    await crumb.first().waitFor({ state: 'attached' });
     await page.locator(IMAGE).first().waitFor();
 }
 
