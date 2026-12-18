@@ -1,5 +1,5 @@
-// viewer-menu.js — the full view's ⋯ menu: the film strip, full screen and
-// the original file, turning the photo, then what an overview does to a selection, done to the
+// viewer-menu.js — the full view's ⋯ menu: the film strip, full screen,
+// the original file and printing it, turning the photo, then what an overview does to a selection, done to the
 // photo on screen. A library photo — opened from a
 // library, the filter, the Map, Statistics or the Timeline — can be added to a
 // gallery, exported, renamed, located, shown in Organize and shown in its
@@ -31,6 +31,7 @@ class ViewerMenu {
         const items = [{ id: 'filmstrip', label: t('Film strip (F)'), switch: { on: v.filmStripVisible, labelOn: t('Shown'), labelOff: t('Hidden') }, onChange: (on) => v.setFilmStrip(on) }];
         if (Fullscreen.available()) items.push({ id: 'fullscreen', label: Fullscreen.active() ? t('Leave full screen') : t('Full screen'), onSelect: () => v.toggleFullscreen() });
         items.push({ id: 'download', label: t('Download original'), onSelect: () => v.downloadOriginal() });
+        if (!isVideoName(v.currentPath)) items.push({ id: 'print', label: `${t('Print…')} (${App.keyboard.isMac ? '⌘P' : 'Ctrl+P'})`, onSelect: () => v.printPhoto() });
         if (v.file.canRotate()) items.push('separator', ...this._rotateItems());
         return items;
     }

@@ -95,6 +95,8 @@ test.describe('Videos', () => {
         await expect(page.locator('.viewer-crop-btn')).toHaveCount(0);
         await page.locator('.viewer-menu-wrap .menu-btn').click();
         await expect(page.locator('.menu [data-id="location"]')).toHaveCount(0);
+        // A video is played, not printed.
+        await expect(page.locator('.menu [data-id="print"]')).toHaveCount(0);
         await page.keyboard.press('Escape');
         await page.keyboard.press('Escape');
         await page.locator(`.image-item[data-name="${PHOTO}.jpeg"]`).dblclick();

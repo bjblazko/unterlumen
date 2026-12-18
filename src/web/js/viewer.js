@@ -335,6 +335,12 @@ class Viewer {
                 e.preventDefault();
                 App.toggleUIVisibility();
                 break;
+            case 'p':
+            case 'P':
+                if (!(App.keyboard.isMac ? e.metaKey : e.ctrlKey) || e.altKey || isVideoName(this.currentPath)) break;
+                e.preventDefault();
+                if (!e.repeat) this.printPhoto();
+                break;
             case 'r':
             case 'R':
                 if (e.metaKey || e.ctrlKey || e.altKey || !this.file.canRotate()) break;
@@ -561,6 +567,21 @@ class Viewer {
         document.body.appendChild(a);
         a.click();
         a.remove();
+    }
+
+    // The full-size photo alone on the sheet, through the system's print
+    // dialog; a slow load says what it is doing, as the photo itself does.
+    printPhoto() {
+        if (isVideoName(this.currentPath)) return;
+        const containerEl = this.container.querySelector('.viewer-image-container');
+        const title = this.currentPath.split('/').pop();
+        const img = new Image();
+        img.addEventListener('load', () => printImage(img.src, { title, landscape: img.naturalWidth > img.naturalHeight }), { once: true });
+        img.src = this._currentImageURL();
+        if (containerEl) this._watchImageLoad(img, containerEl, {
+            busy: t('Preparing the photo for printing…'),
+            failed: t('This photo could not be printed. The file may be damaged or in a format this installation cannot convert.'),
+        });
     }
 
     _downloadURL() {

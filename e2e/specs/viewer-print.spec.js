@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { waitForAppReady } from '../helpers/wait.js';
+import { waitForAppReady, waitForThumbnailsLoaded } from '../helpers/wait.js';
+import { GPS_IMAGE, GPS_PATH, HIF_IMAGE, HIF_PATH } from '../helpers/fixtures.js';
 
 // Print in the viewer prints the open photo alone on the sheet, through the
 // system's own print dialog: a hidden frame holds only the photo, and that
@@ -21,6 +22,34 @@ async function recordPrints(page) {
 
 const prints = (page) => page.evaluate(() => window.__prints);
 
+async function openInFolder(page, folderPath, name) {
+    await page.goto('/#folders');
+    await waitForAppReady(page);
+    const parts = folderPath.split('/').slice(0, -1);
+    for (let i = 0; i < parts.length; i++) {
+        await page.locator(`.dir-item[data-name="${parts[i]}"]`).first().dblclick();
+        await page.waitForSelector(`.crumb[data-path="${parts.slice(0, i + 1).join('/')}"]`);
+    }
+    await waitForThumbnailsLoaded(page, 1);
+    await page.locator(`[data-name="${name}"]`).dblclick();
+    await expect(page.locator('.viewer')).toBeVisible();
+}
+
+// The one print, of the photo itself: the viewer's full-size image, loaded.
+async function expectPrinted(page, name) {
+    await expect.poll(async () => (await prints(page)).length).toBe(1);
+    const [p] = await prints(page);
+    expect(p.src).toContain('/api/image');
+    expect(p.src).toContain(encodeURIComponent(name));
+    expect(p.title).toBe(name);
+    expect(p.naturalWidth).toBeGreaterThan(0);
+}
+
+async function printFromMenu(page) {
+    await page.locator('.viewer .menu-btn').click();
+    await page.locator('.menu [data-id="print"]').click();
+}
+
 test.describe('Print the open photo', () => {
     test('printImage puts one image alone in a frame and prints it', async ({ page }) => {
         await recordPrints(page);
@@ -38,5 +67,26 @@ test.describe('Print the open photo', () => {
         }
         // The stub fires no afterprint; the second print removed the first frame.
         await expect(page.locator('iframe.print-frame')).toHaveCount(1);
+    });
+
+    test('Print in the ⋯ menu prints the open photo', async ({ page }) => {
+        await recordPrints(page);
+        await openInFolder(page, GPS_PATH, GPS_IMAGE);
+        await printFromMenu(page);
+        await expectPrinted(page, GPS_IMAGE);
+    });
+
+    test('⌘P / Ctrl+P prints the photo, not the page', async ({ page }) => {
+        await recordPrints(page);
+        await openInFolder(page, GPS_PATH, GPS_IMAGE);
+        await page.keyboard.press('ControlOrMeta+p');
+        await expectPrinted(page, GPS_IMAGE);
+    });
+
+    test('a HEIF photo prints as the JPEG the viewer shows', async ({ page }) => {
+        await recordPrints(page);
+        await openInFolder(page, HIF_PATH, HIF_IMAGE);
+        await printFromMenu(page);
+        await expectPrinted(page, HIF_IMAGE);
     });
 });

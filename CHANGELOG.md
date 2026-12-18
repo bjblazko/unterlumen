@@ -1,9 +1,15 @@
 # Changelog
 
-*Last modified: 2026-12-11*
+*Last modified: 2026-12-18*
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+
+### Added
+- **Print the open photo.** The full view's ⋯ has Print… (⌘P, Ctrl+P off a Mac), and the key itself prints the photo rather than the page: the photo alone, full size, fitted to the sheet, through the system's print dialog. The sheet takes the photo's orientation where the browser allows it (Chrome).
+
+### Security
+- **The container image takes ExifTool 13.69 from exiftool.org** instead of Debian's 13.25, which runs Perl code hidden in a photo when tags are copied from it, as Export with EXIF and Crop do (CVE-2026-151084); Debian has no fix for trixie yet. The download is pinned and checked against its published SHA-256. Outside the container, update ExifTool to 13.68 or later (`brew upgrade exiftool`).
 
 ## [0.27.0] - 2026-12-11
 
