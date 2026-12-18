@@ -77,6 +77,7 @@ class Viewer {
         if (this._zoomTool) { this._zoomTool.destroy(); this._zoomTool = null; }
         this._menu.menu.close({ refocus: false });
         this._stopFullLoad();
+        this._stopPrintLoad();
         document.removeEventListener('keydown', this.keyHandler);
         document.removeEventListener('fullscreenchange', this._onFullscreenChange);
         // Full screen entered here was for the photo; one the person chose
@@ -353,6 +354,7 @@ class Viewer {
     render() {
         if (this._zoomTool) { this._zoomTool.destroy(); this._zoomTool = null; }
         this._stopFullLoad();
+        this._stopPrintLoad();
 
         const filename = this.currentPath.split('/').pop();
         const counter = `${this.currentIndex + 1} / ${this.images.length}`;
@@ -571,17 +573,29 @@ class Viewer {
 
     // The full-size photo alone on the sheet, through the system's print
     // dialog; a slow load says what it is doing, as the photo itself does.
+    // One print at a time, of the photo still on screen: moving on drops it.
     printPhoto() {
-        if (isVideoName(this.currentPath)) return;
+        if (isVideoName(this.currentPath) || this._printLoader) return;
         const containerEl = this.container.querySelector('.viewer-image-container');
-        const title = this.currentPath.split('/').pop();
+        const path = this.currentPath;
         const img = new Image();
-        img.addEventListener('load', () => printImage(img.src, { title, landscape: img.naturalWidth > img.naturalHeight }), { once: true });
+        this._printLoader = img;
+        img.addEventListener('load', () => {
+            if (this._printLoader !== img || this.currentPath !== path) return;
+            this._printLoader = null;
+            printImage(img.src, { title: path.split('/').pop(), landscape: img.naturalWidth > img.naturalHeight });
+        }, { once: true });
+        img.addEventListener('error', () => { if (this._printLoader === img) this._printLoader = null; }, { once: true });
         img.src = this._currentImageURL();
         if (containerEl) this._watchImageLoad(img, containerEl, {
             busy: t('Preparing the photo for printing…'),
             failed: t('This photo could not be printed. The file may be damaged or in a format this installation cannot convert.'),
         });
+    }
+
+    _stopPrintLoad() {
+        if (this._printLoader) this._printLoader.src = '';
+        this._printLoader = null;
     }
 
     _downloadURL() {

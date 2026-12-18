@@ -89,4 +89,37 @@ test.describe('Print the open photo', () => {
         await printFromMenu(page);
         await expectPrinted(page, HIF_IMAGE);
     });
+
+    // A slow full-size load (a HEIF on the NAS): the image request is held
+    // until the test lets it go.
+    async function holdImage(page) {
+        let release;
+        const held = new Promise(r => { release = r; });
+        await page.route(/\/api\/image\?/, async (route) => { await held; await route.continue(); });
+        return () => release();
+    }
+
+    test('a print still loading is dropped when the viewer moves on', async ({ page }) => {
+        await recordPrints(page);
+        await openInFolder(page, GPS_PATH, GPS_IMAGE);
+        const release = await holdImage(page);
+        await page.keyboard.press('ControlOrMeta+p');
+        await page.keyboard.press('ArrowRight');
+        release();
+        await page.waitForTimeout(1500);
+        expect(await prints(page)).toEqual([]);
+    });
+
+    test('asking twice while it loads prints once and says so once', async ({ page }) => {
+        await recordPrints(page);
+        await openInFolder(page, GPS_PATH, GPS_IMAGE);
+        const release = await holdImage(page);
+        await page.keyboard.press('ControlOrMeta+p');
+        await printFromMenu(page);
+        await expect(page.locator('.viewer-activity')).toHaveCount(1);
+        release();
+        await expect.poll(async () => (await prints(page)).length).toBe(1);
+        await page.waitForTimeout(1000);
+        expect((await prints(page)).length).toBe(1);
+    });
 });

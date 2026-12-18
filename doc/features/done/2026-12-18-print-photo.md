@@ -23,7 +23,12 @@ sheet.
 - The file name is the document's title, so a PDF gets the photo's name.
 - A slow load says "Preparing the photo for printing…" in the viewer, a failed
   one says so; nothing for the first 400 ms (ADR-0036).
+- One print at a time: asking again while the photo loads does nothing, and
+  moving to another photo or closing the view drops a print still loading.
 - Videos have no Print. Nothing leaves the machine.
+- Tested automatically in Chromium only. Safari and Firefox print a hidden
+  frame differently (print outside the click, `afterprint`); try them by hand
+  before a release.
 - Not part of it: contact sheets, margins or captions to choose, printing from
   a grid or a selection. `@media print` for the app was not used: it would
   have to hide every place and panel, and the viewer may show only the preview.
@@ -37,4 +42,6 @@ sheet.
 - [x] A HEIF photo prints
 - [x] A video has no Print
 - [x] Printing twice leaves one print frame
+- [x] A print still loading is dropped when the view moves on; asking twice prints once
+- [ ] Tried by hand in Safari and Firefox
 - [x] e2e: `e2e/specs/viewer-print.spec.js`
