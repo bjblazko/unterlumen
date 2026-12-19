@@ -1,9 +1,11 @@
 # Changelog
 
-*Last modified: 2026-12-18*
+*Last modified: 2026-12-19*
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+
+## [0.27.1] - 2026-12-19
 
 ### Added
 - **Print the open photo.** The full view's ⋯ has Print… (⌘P, Ctrl+P off a Mac), and the key itself prints the photo rather than the page: the photo alone, full size, fitted to the sheet, through the system's print dialog. The sheet takes the photo's orientation where the browser allows it (Chrome).
