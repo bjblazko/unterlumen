@@ -51,7 +51,10 @@ LABEL org.opencontainers.image.licenses="Apache-2.0" \
 #                       Debian, but present in minimal/custom ffmpeg builds or arm64 variants)
 #   perl              — runs ExifTool, which comes from the builder stage (see there)
 #   ca-certificates   — TLS roots (for future HTTPS or CDN map tiles)
+# upgrade first: the base image can lag behind trixie-security, and install
+# alone leaves its own packages as they are.
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends \
         ffmpeg \
         libheif-examples \

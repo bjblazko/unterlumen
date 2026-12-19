@@ -10,6 +10,7 @@ All notable changes to this project are documented in this file.
 
 ### Security
 - **The container image takes ExifTool 13.69 from exiftool.org** instead of Debian's 13.25, which runs Perl code hidden in a photo when tags are copied from it, as Export with EXIF and Crop do (CVE-2026-151084); Debian has no fix for trixie yet. The download is pinned and checked against its published SHA-256. Outside the container, update ExifTool to 13.68 or later (`brew upgrade exiftool`).
+- **The container image installs trixie's security updates for its base packages too**, not only for the programs it adds; the base image can lag behind trixie-security. FFmpeg, libheif and libde265 come in their patched versions from trixie-security (7.1.6, 1.23.7, 1.1.3).
 
 ## [0.27.0] - 2026-12-11
 
