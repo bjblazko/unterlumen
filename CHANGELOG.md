@@ -1,9 +1,12 @@
 # Changelog
 
-*Last modified: 2026-12-19*
+*Last modified: 2026-12-21*
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+
+### Changed
+- Dependencies brought up to date: MapLibre GL JS 6.23.0 (a removed map gives its graphics memory back at once), goldmark 1.8.8. No known vulnerability affects this version.
 
 ## [0.27.1] - 2026-12-19
 

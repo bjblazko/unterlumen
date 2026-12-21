@@ -1,6 +1,6 @@
 # ADR-0038: MapLibre 6 as an ES module, without a bundler
 
-*Last modified: 2026-12-11*
+*Last modified: 2026-12-21*
 
 ## Status
 
@@ -73,3 +73,11 @@ info panel's map, built and removed with every photo, can meet. The package
 now also has an empty `maplibre-gl-shared.mjs`, which nothing imports; it is
 not vendored. The tarball matched the npm registry's SHA-512, and the
 license is unchanged.
+
+## Addendum 2026-12-21: 6.23.0
+
+Updated from 6.22.0 in patch management. The release notes list no security
+fixes. Two fixes touch the info panel's map, built and removed with every
+photo: the GPU resources of removed styles and layers are released directly,
+and a removed map can be collected. The tarball matched the npm registry's
+SHA-512; layout and license are unchanged.
