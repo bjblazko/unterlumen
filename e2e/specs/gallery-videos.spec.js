@@ -19,13 +19,17 @@ const base = `http://127.0.0.1:${PORT}`;
 const pages = `http://127.0.0.1:${SITE_PORT}`;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
 
+// As strict as a careful host is, and what the README asks of one: a video
+// needs its own word, or the browser refuses it.
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'";
+
 function serve(dir) {
     return http.createServer((req, res) => {
         const file = path.join(dir, decodeURIComponent(new URL(req.url, pages).pathname));
         if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404).end(); return; }
         const data = fs.readFileSync(file);
         const head = { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Accept-Ranges': 'bytes',
-            'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'" };
+            'Content-Security-Policy': CSP };
         const range = /bytes=(\d+)-(\d*)/.exec(req.headers.range || '');
         if (!range) { res.writeHead(200, head).end(data); return; }
         const from = Number(range[1]), to = range[2] ? Number(range[2]) : data.length - 1;

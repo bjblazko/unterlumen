@@ -63,6 +63,8 @@ taken in its metadata.
   browser that kept the old script does not open a video as a picture.
 - A folder added to a gallery brings its videos, unless videos are hidden
   there: nothing is published that is not shown.
+- A host with a strict Content-Security-Policy (`default-src 'none'`) has to
+  allow `media-src 'self'`, which photos never needed. The README says so.
 - **Patents.** H.264 and AAC are encoded by the user's own ffmpeg (or the
   container's, as for the clips of ADR-0058). Unterlumen carries no codec, and
   the assessment there still holds. The person publishing distributes H.264
