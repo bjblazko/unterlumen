@@ -31,6 +31,7 @@ type buildResult struct {
 	Width         int     `json:"width,omitempty"`
 	Height        int     `json:"height,omitempty"`
 	Duration      float64 `json:"duration,omitempty"` // a video's length in seconds
+	TakenAt       string  `json:"-"`                  // when it was taken, for the page's order
 	Error         string  `json:"error,omitempty"`
 }
 
@@ -322,7 +323,7 @@ func buildOne(store *lib.Store, ch *channels.Channel, pub media.Publication, ts,
 		}
 	}
 
-	res := buildResult{PhotoID: photoID, OutputPath: outPath, Filename: outName}
+	res := buildResult{PhotoID: photoID, OutputPath: outPath, Filename: outName, TakenAt: store.PhotoTakenAt(photoID)}
 	res.Width, res.Height, res.Duration = exportedSize(outPath)
 	if withThumbs {
 		thumbName := exportThumbName(outName)

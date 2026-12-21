@@ -78,3 +78,23 @@ func TestClockLength(t *testing.T) {
 		}
 	}
 }
+
+// The tiles stand in rows of two, read from left to right, each as wide as
+// its proportions ask for.
+func TestTilesStandInRows(t *testing.T) {
+	items := []GalleryItem{{Filename: "1.jpg", Width: 1400, Height: 700}, {Filename: "2.jpg", Width: 1000, Height: 1500}, {Filename: "3.jpg"}}
+	for name, html := range map[string]string{
+		"gallery": string(GenerateGallery("Trip", items, GalleryOptions{})),
+		"album":   string(GenerateAlbum("Trip", "", items, GalleryOptions{})),
+	} {
+		rows := strings.Split(html, `<div class="row">`)
+		if len(rows) != 3 || strings.Count(rows[1], "<figure") != 2 || strings.Count(rows[2], "<figure") != 1 {
+			t.Fatalf("%s: %d rows", name, len(rows)-1)
+		}
+		for _, want := range []string{`data-index="0" style="flex-grow: 2"`, `data-index="1" style="flex-grow: 0.667"`} {
+			if !strings.Contains(rows[1], want) {
+				t.Errorf("%s: first row lacks %s", name, want)
+			}
+		}
+	}
+}

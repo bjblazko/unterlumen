@@ -7,7 +7,7 @@ import (
 // assetsVersion goes up when style.css or lightbox.js changes in a way a new
 // album page needs, so a visitor's browser does not pair the page with the
 // file it kept from before.
-const assetsVersion = "?v=2"
+const assetsVersion = "?v=3"
 
 // WriteAssets writes style.css, toggle.js, and lightbox.js into assetsDir,
 // overwriting if present. toggle.js is fully static — it reads the default
@@ -296,20 +296,7 @@ footer a:hover { color: var(--text-dim); }
 .about-layout { display: flex; gap: 2.5rem; align-items: flex-start; flex-wrap: wrap; }
 .about-photo { width: 160px; height: 160px; object-fit: cover; border-radius: 50%; flex-shrink: 0; background: var(--card-bg); }
 
-/* --- Masonry gallery (album pages) --- */
-.gallery { column-count: 2; column-gap: 12px; }
-@media (max-width: 540px) { .gallery { column-count: 1; } }
-.gallery figure {
-  break-inside: avoid;
-  margin: 0 0 12px;
-  cursor: pointer;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--card-bg);
-}
-.gallery figure:hover img { opacity: 0.88; }
-.gallery img { display: block; width: 100%; height: auto; transition: opacity 0.15s; }
-
+` + galleryRowsCSS + `
 /* --- Lightbox --- */
 #lb {
   display: none;

@@ -85,7 +85,7 @@ func TestRebuildGalleriesRegeneratesFromStateWithoutDuplicating(t *testing.T) {
 	req.SetPathValue("slug", "test-gallery")
 	rec := httptest.NewRecorder()
 
-	rebuildGalleries(chStore)(rec, req)
+	rebuildGalleries(chStore, nil)(rec, req)
 
 	var resp map[string]any
 	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
@@ -199,7 +199,7 @@ func TestRebuildGalleriesRejectsNonGalleryChannel(t *testing.T) {
 	req.SetPathValue("slug", "not-gallery")
 	rec := httptest.NewRecorder()
 
-	rebuildGalleries(chStore)(rec, req)
+	rebuildGalleries(chStore, nil)(rec, req)
 
 	if rec.Code != 400 {
 		t.Errorf("status = %d, want 400 for a non-gallery-export channel", rec.Code)

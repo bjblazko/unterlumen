@@ -320,8 +320,10 @@ func (p *publishRun) publishGallery(w http.ResponseWriter, mgr *lib.Manager) {
 		emit(map[string]any{"error": "no photo could be exported: " + results[0].Error})
 		return
 	}
-	// Existing photos first, then newly exported, each file once.
+	fillTakenDates(mgr, p.target.existingPhotos)
 	items := mergePhotoItems(p.target.existingPhotos, results)
+	orderItems(items)
+	measureItems(p.target.outDir, items)
 	zipName := p.writeZip(items, emit)
 	if err := p.writeGalleryPage(items, zipName, emit); err != nil {
 		emit(map[string]any{"error": err.Error()})
@@ -424,7 +426,7 @@ func (p *publishRun) saveGalleryState(items []site.GalleryItem, zipName string) 
 func sitePhotosOf(items []site.GalleryItem) []site.Photo {
 	photos := make([]site.Photo, len(items))
 	for i, item := range items {
-		photos[i] = site.Photo{PhotoID: item.PhotoID, Filename: item.Filename, ThumbFilename: item.ThumbFilename, Duration: item.Duration}
+		photos[i] = site.Photo{PhotoID: item.PhotoID, Filename: item.Filename, ThumbFilename: item.ThumbFilename, Duration: item.Duration, TakenAt: item.TakenAt}
 	}
 	return photos
 }
@@ -509,8 +511,8 @@ func (p *publishRun) touchedSiteAlbum(siteAlbums []site.Album, items []site.Gall
 }
 
 // mergePhotoItems is what an album shows after a publish run: the photos it
-// already had, then the ones just exported, each file once. A photo that is
-// added again keeps its place; one that failed to export is left out.
+// already had, then the ones just exported, each file once. One that failed to
+// export is left out.
 func mergePhotoItems(existing []site.Photo, results []buildResult) []site.GalleryItem {
 	items := site.BuildGalleryItems(existing)
 	have := make(map[string]bool, len(items))
@@ -540,6 +542,7 @@ func mergePhotoItems(existing []site.Photo, results []buildResult) []site.Galler
 			Width:         res.Width,
 			Height:        res.Height,
 			Duration:      res.Duration,
+			TakenAt:       res.TakenAt,
 		})
 	}
 	return items

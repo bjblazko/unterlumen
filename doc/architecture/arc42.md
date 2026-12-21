@@ -455,6 +455,7 @@ See the [ADR directory](adr/) for all recorded decisions:
 - [ADR-0066](adr/0066-things-learn-from-removals.md) — Things learn from removals per library: three ×, threshold just above the surest removal, for photos looked at later; past photos only by a review photo by photo
 - [ADR-0067](adr/0067-compressed-and-revalidated-responses.md) — Text responses gzip-compressed, embedded files and folder thumbnails revalidated by ETag: 3.8 MB per page load became a first load of about 1.1 MB and 304s after
 - [ADR-0068](adr/0068-videos-in-galleries.md) — Videos in share-link galleries and website albums: an H.264 copy for the web made by ffmpeg, metadata by the destination's rule, below the photos under a line
+- [ADR-0069](adr/0069-galleries-read-row-by-row.md) — Published galleries read row by row, oldest photo first; rows of two, equally high, nothing cropped
 
 ## 10. Quality Requirements
 

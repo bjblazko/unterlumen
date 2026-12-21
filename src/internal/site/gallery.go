@@ -58,6 +58,7 @@ type GalleryItem struct {
 	ThumbFilename string  // thumbnail filename (relative to index.html)
 	Width, Height int     // full-res dimensions
 	Duration      float64 // a video's length in seconds; 0 when not known
+	TakenAt       string  // orders the page; never written on it
 }
 
 // thumbDimensions returns approximate thumbnail dimensions for a GalleryItem.
@@ -176,21 +177,7 @@ h1 {
 }
 .theme-btn:hover { color: var(--text); border-color: var(--text-dim); }
 
-/* --- Masonry grid --- */
-.gallery { column-count: 2; column-gap: 12px; }
-@media (max-width: 540px) { .gallery { column-count: 1; } }
-
-.gallery figure {
-  break-inside: avoid;
-  margin: 0 0 12px;
-  cursor: pointer;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--card-bg);
-}
-.gallery figure:hover img { opacity: 0.88; }
-.gallery img { display: block; width: 100%; height: auto; transition: opacity 0.15s; }
-
+` + galleryRowsCSS + `
 /* --- Lightbox --- */
 #lb {
   display: none;
@@ -388,7 +375,7 @@ func BuildGalleryItems(photos []Photo) []GalleryItem {
 	photos = DedupePhotos(photos)
 	items := make([]GalleryItem, len(photos))
 	for i, p := range photos {
-		items[i] = GalleryItem{PhotoID: p.PhotoID, Filename: p.Filename, ThumbFilename: p.ThumbFilename, Duration: p.Duration}
+		items[i] = GalleryItem{PhotoID: p.PhotoID, Filename: p.Filename, ThumbFilename: p.ThumbFilename, Duration: p.Duration, TakenAt: p.TakenAt}
 	}
 	return items
 }

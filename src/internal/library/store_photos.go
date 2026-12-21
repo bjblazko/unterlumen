@@ -391,6 +391,14 @@ func (s *Store) GetPhotoPathHint(id string) (string, error) {
 	return path, err
 }
 
+// PhotoTakenAt is when the photo was taken, "" when that or the photo is not
+// known.
+func (s *Store) PhotoTakenAt(id string) string {
+	var taken string
+	s.db.QueryRow(`SELECT COALESCE(date_taken, '') FROM photos WHERE id = ?`, s.CurrentPhotoID(id)).Scan(&taken) //nolint:errcheck // no row: not known
+	return taken
+}
+
 // PhotoInfo holds the fields needed to render the info panel for a library photo.
 type PhotoInfo struct {
 	Filename  string `json:"filename"`

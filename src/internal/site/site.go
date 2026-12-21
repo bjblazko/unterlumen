@@ -31,6 +31,9 @@ type Photo struct {
 	Filename      string  `json:"filename"`
 	ThumbFilename string  `json:"thumbFilename"`
 	Duration      float64 `json:"duration,omitempty"` // a video's length in seconds
+	// TakenAt orders the page. It stays on this side: the files that hold it
+	// are never uploaded.
+	TakenAt string `json:"takenAt,omitempty"`
 }
 
 // Album records metadata for one published album in the site statefile.

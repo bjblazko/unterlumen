@@ -12,7 +12,6 @@ import (
 
 	"huepattl.de/unterlumen/internal/channels"
 	lib "huepattl.de/unterlumen/internal/library"
-	"huepattl.de/unterlumen/internal/media"
 	"huepattl.de/unterlumen/internal/site"
 )
 
@@ -182,6 +181,11 @@ func rebuildSiteChannel(chStore *channels.Store, mgr *lib.Manager, ch *channels.
 
 	assignMissingSlugs(albums)
 	modified := dedupeSitePhotos(albums)
+	for i := range albums {
+		if orderPhotos(mgr, albums[i].Photos) {
+			modified[i] = true
+		}
+	}
 	pruneSitePhotos(albums, modified, siteDir, ch.Slug, mgr)
 	remaining := saveSitePruning(albums, modified, sites, siteDir)
 
@@ -315,6 +319,7 @@ func regenerateSiteAlbum(album *site.Album, siteDir string, ch *channels.Channel
 // writeSiteAlbumPage rebuilds an album's ZIP, if it has one, and writes its
 // page.
 func writeSiteAlbumPage(album *site.Album, albumDir string, items []site.GalleryItem, ch *channels.Channel, albumNav site.NavContext) {
+	measureItems(albumDir, items)
 	zipName := rebuildAlbumZip(album, albumDir)
 	albumHTML := site.GenerateAlbum(album.Title, ch.SiteTheme, items, site.GalleryOptions{
 		ZipFilename: zipName,
@@ -397,7 +402,7 @@ func writeSitePages(ch *channels.Channel, siteDir string, albums []site.Album) e
 // site.GenerateGallery template (picking up template fixes/changes) without
 // re-exporting or duplicating any photos — the counterpart to rebuildSite
 // for channels that use single-gallery export instead of a multi-album site.
-func rebuildGalleries(chStore *channels.Store) http.HandlerFunc {
+func rebuildGalleries(chStore *channels.Store, mgr *lib.Manager) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if chStore == nil {
 			http.Error(w, "channel store not available", http.StatusServiceUnavailable)
@@ -436,6 +441,12 @@ func rebuildGalleries(chStore *channels.Store) http.HandlerFunc {
 			if gsErr != nil || gs == nil {
 				continue // not a gallery folder (or unreadable state) — skip, not an error
 			}
+			if orderPhotos(mgr, gs.Photos) {
+				if err := site.SaveGalleryState(filepath.Join(outDir, "gallery.json"), gs); err != nil {
+					errs = append(errs, e.Name()+": "+err.Error())
+					continue
+				}
+			}
 			if regenErr := regenerateGalleryFolder(outDir, gs); regenErr != nil {
 				errs = append(errs, e.Name()+": "+regenErr.Error())
 				continue
@@ -457,23 +468,8 @@ func rebuildGalleries(chStore *channels.Store) http.HandlerFunc {
 // loops every folder in a channel) and renameGallery/deleteGallery (which
 // only need to touch the one affected folder after editing gallery.json).
 func regenerateGalleryFolder(outDir string, gs *site.GalleryState) error {
-	items := make([]site.GalleryItem, 0, len(gs.Photos))
-	for _, sp := range gs.Photos {
-		// A video's still frame has its proportions, which is what counts.
-		sized := sp.Filename
-		if media.IsVideo(sized) {
-			sized = sp.ThumbFilename
-		}
-		w, h := readImageDimensions(filepath.Join(outDir, sized))
-		items = append(items, site.GalleryItem{
-			PhotoID:       sp.PhotoID,
-			Filename:      sp.Filename,
-			ThumbFilename: sp.ThumbFilename,
-			Width:         w,
-			Height:        h,
-			Duration:      sp.Duration,
-		})
-	}
+	items := site.BuildGalleryItems(gs.Photos)
+	measureItems(outDir, items)
 
 	zipName := ""
 	if gs.HasZip {

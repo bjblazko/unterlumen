@@ -127,7 +127,13 @@ test.describe('Videos in galleries', () => {
             const video = page.locator('#videos figure');
             await expect(video.locator('.video-mark')).toHaveText('0:03');
             await expect.poll(() => video.locator('img').evaluate(i => i.naturalWidth)).toBe(640);
-            const last = await tiles.nth(2).boundingBox();
+            // Read like a comic: 1 and 2 beside each other, equally high, 3 below 1.
+            const [one, two, last] = [await tiles.nth(0).boundingBox(), await tiles.nth(1).boundingBox(), await tiles.nth(2).boundingBox()];
+            expect(two.x).toBeGreaterThan(one.x + one.width);
+            expect(Math.abs(two.y - one.y)).toBeLessThan(1);
+            expect(Math.abs(two.height - one.height)).toBeLessThan(2);
+            expect(Math.abs(last.x - one.x)).toBeLessThan(1);
+            expect(last.y).toBeGreaterThan(one.y + one.height);
             expect((await video.boundingBox()).y).toBeGreaterThan(last.y + last.height);
             if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${slug}.png`, fullPage: true });
 

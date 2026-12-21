@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html/template"
 	"math"
+	"slices"
 
 	"huepattl.de/unterlumen/internal/media"
 )
@@ -60,6 +61,14 @@ type galleryFigure struct {
 	Length      string // a video's, "" when not known
 }
 
+// Ratio is width by height, 0 when not known.
+func (f galleryFigure) Ratio() float64 {
+	if f.ThumbWidth <= 0 || f.ThumbHeight <= 0 {
+		return 0
+	}
+	return math.Round(float64(f.ThumbWidth)/float64(f.ThumbHeight)*1000) / 1000
+}
+
 // galleryMedia is a page's photos and videos, ready for its template.
 type galleryMedia struct {
 	Photos, Videos []galleryFigure
@@ -82,6 +91,17 @@ func (m galleryMedia) DownloadLabel() string {
 		return "Download all videos"
 	}
 	return "Download all photos"
+}
+
+// figuresPerRow is how many tiles stand side by side on a wide page.
+const figuresPerRow = 2
+
+// PhotoRows and VideoRows are the tiles in the rows they are shown in.
+func (m galleryMedia) PhotoRows() [][]galleryFigure {
+	return slices.Collect(slices.Chunk(m.Photos, figuresPerRow))
+}
+func (m galleryMedia) VideoRows() [][]galleryFigure {
+	return slices.Collect(slices.Chunk(m.Videos, figuresPerRow))
 }
 
 func countOf(n int, word string) string {
@@ -160,14 +180,16 @@ func clockLength(seconds float64) string {
 
 // galleryMainHTML is the photos and the videos of a page whose data has its
 // galleryMedia as .Media.
-const galleryMainHTML = `{{define "figures"}}{{range .}}<figure data-index="{{.Index}}">
+const galleryMainHTML = `{{define "rows"}}{{range .}}<div class="row">
+{{range .}}<figure data-index="{{.Index}}"{{with .Ratio}} style="flex-grow: {{.}}"{{end}}>
   <img src="{{.Thumb}}" loading="{{.Loading}}" alt="{{.Alt}}"{{if .ThumbWidth}} width="{{.ThumbWidth}}" height="{{.ThumbHeight}}"{{end}}>
   {{- if .Video}}<span class="video-mark"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M1.5 0.5v9l8-4.5z"/></svg>{{.Length}}</span>{{end}}
 </figure>
+{{end}}</div>
 {{end}}{{end}}<main id="gallery">
 {{- if .Media.Photos}}
 <div class="gallery">
-{{template "figures" .Media.Photos}}</div>
+{{template "rows" .Media.PhotoRows}}</div>
 {{- end}}
 {{- if .Media.Videos}}
 <section id="videos"{{if .Media.Both}} class="videos-below"{{end}}>
@@ -175,10 +197,33 @@ const galleryMainHTML = `{{define "figures"}}{{range .}}<figure data-index="{{.I
 <h2>Videos</h2>
 {{- end}}
 <div class="gallery">
-{{template "figures" .Media.Videos}}</div>
+{{template "rows" .Media.VideoRows}}</div>
 </section>
 {{- end}}
 </main>`
+
+// galleryRowsCSS lays the tiles out row by row, so that a page reads like a
+// comic. A tile grows by its proportions, which makes the two of a row
+// equally high and crops neither; one left over keeps to its half.
+const galleryRowsCSS = `/* --- Rows of photos --- */
+.gallery .row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.gallery figure {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--card-bg);
+}
+.gallery figure:only-child { max-width: calc(50% - 6px); }
+.gallery figure:hover img { opacity: 0.88; }
+.gallery img { display: block; width: 100%; height: auto; transition: opacity 0.15s; }
+@media (max-width: 540px) {
+  .gallery .row { display: block; margin: 0; }
+  .gallery .row figure { max-width: none; margin-bottom: 12px; }
+}
+`
 
 // lightboxVideoHTML is the lightbox's player, beside its #lb-img.
 const lightboxVideoHTML = `<video id="lb-video" controls playsinline preload="metadata" hidden></video>`
