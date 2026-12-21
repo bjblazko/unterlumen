@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-21
+
 ### Added
 - **Who is in a folder.** The info panel of a folder has a People section that folds: everyone in the photos below it, each with a face from that folder and the number of photos. The switch *Named · All* (remembered) adds the groups of faces that look alike and wait for a name. A row leads to the person, or to the group to name it. It shows in libraries, and in Folders for a folder inside a library.
 - **Videos in galleries.** Share-link galleries and website albums take videos too: *Add to gallery…* works on them, and publishing makes a copy that plays in every browser (H.264, at most 1920 px), whatever the original is. The page shows the photos first and the videos below a line, each with a still frame and its length, and plays them in place; the count at the top leads to them. The place a video was taken is removed unless the destination keeps it. Needs ffmpeg.
