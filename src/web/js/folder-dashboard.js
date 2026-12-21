@@ -1,5 +1,5 @@
 // FolderDashboard — the info panel's view of a folder: where it is, what it
-// holds, a size map, how deep it nests, its file types and — in a library —
+// holds, who is in its photos (folder-people.js), a size map, how deep it nests, its file types and — in a library —
 // what its photos were taken with and when. It renders into the InfoPanel
 // that owns it and uses its sections and rows.
 
@@ -28,6 +28,7 @@ class FolderDashboard {
         contRows.push(this.panel.row('Subfolders', formatCount(d.dirCount)));
         contRows.push(this.panel.row('Max depth', d.maxDepth === 1 ? t('1 level') : t('{n} levels', { n: d.maxDepth })));
         sections.push(this.panel.section('Contents', contRows));
+        sections.push(this.panel._folderPeople.render());
 
         // Size map (treemap)
         if (d.subfolders && d.subfolders.length > 0) {
@@ -74,6 +75,7 @@ class FolderDashboard {
             contRows.push(this.panel.row('Date range', first === last ? first : first + ' – ' + last));
         }
         sections.push(this.panel.section('Contents', contRows));
+        sections.push(this.panel._folderPeople.render());
 
         // Size map treemap — adapt LibSubfolder to the shape _renderTreemap expects
         if (d.subfolders && d.subfolders.length > 0) {

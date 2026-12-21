@@ -2023,5 +2023,9 @@
  "Very strong": "Sehr kräftig",
  "Colour cast": "Farbstich",
  "Green tint": "Grünstich",
- "Magenta tint": "Magentastich"
+ "Magenta tint": "Magentastich",
+ "Named": "Benannt",
+ "No name yet": "Noch ohne Namen",
+ "Nobody in this folder is named yet.": "In diesem Ordner ist noch niemand benannt.",
+ "Show all {n}": "Alle {n} zeigen"
 };

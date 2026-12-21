@@ -39,6 +39,7 @@ class InfoPanel {
         this.onMarkFace = null;
         this._metaContext = null;
         this._folders = new FolderDashboard(this);
+        this._folderPeople = new FolderPeople(this);
         this._people = new InfoPeople(this);
         this._things = new InfoThings(this);
         this._exif = new InfoExif(this);
@@ -129,6 +130,7 @@ class InfoPanel {
         this._people.reset();
         this._things.reset();
         this.render();
+        this._folderPeople.load(path, opts.libId);
         await this._settle(path, t('Failed to load folder info'), async () => {
             const [folderData, libStats] = await this._fetchFolder(path, opts);
             return () => { this.folderData = folderData; this.libraryStats = libStats || null; };
@@ -164,6 +166,7 @@ class InfoPanel {
         this.data = null;
         this.folderData = null;
         this.libraryStats = null;
+        this._folderPeople.reset();
     }
 
     // load fetches and returns how to show the answer; an answer for what is
@@ -201,6 +204,7 @@ class InfoPanel {
         this.currentPath = null;
         this.loading = false;
         this._metaContext = null;
+        this._folderPeople.reset();
         this._people.reset();
         this._things.reset();
         this.destroyMap();
@@ -342,7 +346,10 @@ class InfoPanel {
         if (this._metaContext) this._records.attachEvents(this.container, this._metaContext);
         if (this.data) this._iptc.attachEvents(this.container);
         if (this.data) this._histogram.attachEvents(this.container);
-        if (this.folderData) this._folders.attachEvents();
+        if (this.folderData) {
+            this._folders.attachEvents();
+            this._folderPeople.attachEvents(this.container);
+        }
         if (this.data) {
             this._people.attachEvents(this.container);
             this._things.attachEvents(this.container);

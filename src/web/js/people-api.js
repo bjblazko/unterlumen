@@ -54,6 +54,11 @@ const PeopleAPI = {
     async personFaces(lib, person) {
         return peopleJSON(await fetch(`/api/library/${lib}/people/${person}`));
     },
+    // Who is in the photos below a folder of lib: named people and groups
+    // waiting for a name, [{ name | group, photos, face }].
+    async inFolder(lib, path) {
+        return peopleJSON(await fetch(`/api/library/${lib}/people/folder?path=${encodeURIComponent(path)}`));
+    },
     faceURL(lib, face) {
         return `/api/library/${lib}/face/${face}`;
     },

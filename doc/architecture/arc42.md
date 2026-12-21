@@ -1,6 +1,6 @@
 # arc42 Architecture Documentation — Unterlumen
 
-*Last modified: 2026-12-11*
+*Last modified: 2026-12-21*
 
 ## 1. Introduction and Goals
 
@@ -102,6 +102,7 @@ It explicitly does **not** support image editing, RAW file processing, tagging, 
 | `GET /api/faces`, `POST /api/faces/install` | HTTP GET/POST | JSON — whether face recognition is installed and what it downloads; the download as a job ([ADR-0051](adr/0051-faces-onnx-runtime-without-cgo.md)) |
 | `/api/library/{id}/people…`, `/face/{fid}`, `/faces/name\|unname\|hide` | HTTP GET/POST/PATCH | JSON and JPEG — named people, groups of unnamed faces, a face's picture, naming ([ADR-0051](adr/0051-faces-onnx-runtime-without-cgo.md)) |
 | `GET /api/library/{id}/people/hidden`, `GET /api/people/hidden`, `POST /api/library/{id}/faces/show` | HTTP GET/POST | JSON — a library's hidden faces, and showing them again ([ADR-0051](adr/0051-faces-onnx-runtime-without-cgo.md)) |
+| `GET /api/library/{id}/people/folder?path=` | HTTP GET | JSON — who is in the photos below a folder: named people and groups waiting for a name, each with a photo count and a face ([ADR-0051](adr/0051-faces-onnx-runtime-without-cgo.md)) |
 | `GET /api/library/{id}/people/groups/{grp}/suggestion` | HTTP GET | JSON — who a group looks like, for its own page ([ADR-0051](adr/0051-faces-onnx-runtime-without-cgo.md)) |
 | `POST /api/library/{id}/faces/not`, `GET /api/people/maybe` | HTTP POST/GET | JSON — a No (these faces are not that person); the unnamed faces that look most like a person, across libraries ([ADR-0051](adr/0051-faces-onnx-runtime-without-cgo.md)) |
 | `GET\|POST /api/library/{id}/photo/{photoID}/faces` | HTTP GET/POST | JSON — a photo's faces for its info panel; marking a face that was not found, by box and name ([ADR-0051](adr/0051-faces-onnx-runtime-without-cgo.md)) |

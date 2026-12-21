@@ -5,6 +5,9 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Who is in a folder.** The info panel of a folder has a People section that folds: everyone in the photos below it, each with a face from that folder and the number of photos. The switch *Named · All* (remembered) adds the groups of faces that look alike and wait for a name. A row leads to the person, or to the group to name it. It shows in libraries, and in Folders for a folder inside a library.
+
 ### Changed
 - Dependencies brought up to date: MapLibre GL JS 6.23.0 (a removed map gives its graphics memory back at once), goldmark 1.8.8. No known vulnerability affects this version.
 

@@ -1,6 +1,7 @@
 package library
 
 import (
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -419,4 +420,14 @@ func (m *Manager) HiddenEverywhere() ([]FaceIn, error) {
 	}
 	newestFirst(out)
 	return out, nil
+}
+
+// FolderPeople lists who is in the photos below a folder of a library,
+// relPath below the library's own ("" for all of it).
+func (m *Manager) FolderPeople(id, relPath string) ([]FolderPerson, error) {
+	store, err := m.OpenReader(id)
+	if err != nil {
+		return nil, err
+	}
+	return store.FolderPeople(filepath.Join(m.sourcePathOf(id), filepath.FromSlash(relPath)))
 }

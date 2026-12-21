@@ -39,6 +39,7 @@ func Handle(mux *http.ServeMux, mgr *lib.Manager, reg *jobs.Registry, bdays *bir
 		mux.HandleFunc("PUT /api/people/birthdays", setBirthday(bdays))
 	}
 	mux.HandleFunc("GET /api/library/{id}/people", overview(mgr))
+	mux.HandleFunc("GET /api/library/{id}/people/folder", folderPeople(mgr))
 	mux.HandleFunc("GET /api/library/{id}/people/hidden", hiddenFaces(mgr))
 	mux.HandleFunc("GET /api/library/{id}/people/groups/{grp}", groupFaces(mgr))
 	mux.HandleFunc("GET /api/library/{id}/people/groups/{grp}/suggestion", groupSuggestion(mgr))
@@ -183,6 +184,22 @@ func overview(mgr *lib.Manager) http.HandlerFunc {
 			Pending    int             `json:"pending"`
 			Finding    bool            `json:"finding"`
 		}{people, groups, groupCount, hidden, len(pending), mgr.FindingFaces(r.PathValue("id"))})
+	}
+}
+
+// folderPeople is who is in the photos below the folder path of a library,
+// for the info panel: named people and groups waiting for a name.
+func folderPeople(mgr *lib.Manager) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := openStore(mgr, w, r); !ok {
+			return
+		}
+		people, err := mgr.FolderPeople(r.PathValue("id"), r.URL.Query().Get("path"))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, people)
 	}
 }
 

@@ -293,3 +293,28 @@ func TestABirthdayGivesAnAge(t *testing.T) {
 		t.Fatalf("faces %+v, want Anna at 4 the day before her fifth birthday", body.Faces)
 	}
 }
+
+func TestWhoIsInAFolder(t *testing.T) {
+	h, _, id := libraryWithFaces(t)
+	in := func(path string) []lib.FolderPerson {
+		t.Helper()
+		rec := do(t, h, "GET", "/api/library/"+id+"/people/folder?path="+path, nil)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("folder: %d %s", rec.Code, rec.Body)
+		}
+		var people []lib.FolderPerson
+		if err := json.Unmarshal(rec.Body.Bytes(), &people); err != nil || people == nil {
+			t.Fatalf("%s: %v, want a list", rec.Body, err)
+		}
+		return people
+	}
+	if p := in(""); len(p) != 1 || p[0].Photos != 2 || p[0].Group == nil {
+		t.Fatalf("the library's top: %+v, want one group in 2 photos", p)
+	}
+	if p := in("elsewhere"); len(p) != 0 {
+		t.Fatalf("a folder without photos: %+v", p)
+	}
+	if rec := do(t, h, "GET", "/api/library/nope/people/folder", nil); rec.Code != http.StatusNotFound {
+		t.Fatalf("an unknown library: %d", rec.Code)
+	}
+}
