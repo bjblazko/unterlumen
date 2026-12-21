@@ -40,6 +40,13 @@ func browseFolder(mgr *lib.Manager, _ string) http.HandlerFunc {
 		}
 
 		result, err := store.BrowseFolder(absPath)
+		if err == nil && len(result.Photos)+len(result.Subfolders) == 0 {
+			// An address kept from elsewhere may spell an ö the other way.
+			if listed := lib.AsListed(sourcePath, absPath); listed != absPath {
+				absPath = listed
+				result, err = store.BrowseFolder(absPath)
+			}
+		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return

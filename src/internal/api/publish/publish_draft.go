@@ -334,6 +334,9 @@ func (p *publishRun) publishGallery(w http.ResponseWriter, mgr *lib.Manager) {
 	}
 
 	complete := map[string]any{"complete": true, "postID": p.target.postID, "galleryPath": p.target.outDir, "results": results}
+	if url, _ := resolveGalleryURL(p.ch, galleryListItem{PostID: p.target.postID, FolderName: p.target.slug}); url != "" {
+		complete["url"] = url
+	}
 	if p.siteMode && len(items) > 0 {
 		siteDir, err := p.updateSite(items, zipName, emit)
 		if err != nil {

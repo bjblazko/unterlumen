@@ -9,6 +9,7 @@
     { "name": "goldmark", "module": "github.com/yuin/goldmark", "use": "Turns Markdown into HTML on published websites", "license": "MIT", "home": "https://github.com/yuin/goldmark", "support": "https://github.com/sponsors/yuin", "text": "goldmark.txt" },
     { "name": "golang.org/x/image", "module": "golang.org/x/image", "use": "Scales images and reads WebP", "license": "BSD-3-Clause", "home": "https://pkg.go.dev/golang.org/x/image", "text": "x-image.txt" },
     { "name": "golang.org/x/sys", "module": "golang.org/x/sys", "use": "Calls into the operating system", "license": "BSD-3-Clause", "home": "https://pkg.go.dev/golang.org/x/sys", "text": "x-sys.txt" },
+    { "name": "golang.org/x/text", "module": "golang.org/x/text", "use": "Compares names whose letters have two spellings", "license": "BSD-3-Clause", "home": "https://pkg.go.dev/golang.org/x/text", "text": "x-text.txt" },
     { "name": "go-humanize", "module": "github.com/dustin/go-humanize", "use": "Used by modernc.org/sqlite", "license": "MIT", "home": "https://github.com/dustin/go-humanize", "text": "go-humanize.txt" },
     { "name": "uuid", "module": "github.com/google/uuid", "use": "Used by modernc.org/sqlite", "license": "BSD-3-Clause", "home": "https://github.com/google/uuid", "text": "google-uuid.txt" },
     { "name": "go-isatty", "module": "github.com/mattn/go-isatty", "use": "Used by modernc.org/sqlite", "license": "MIT", "home": "https://github.com/mattn/go-isatty", "support": "https://github.com/sponsors/mattn", "text": "go-isatty.txt" },

@@ -15,7 +15,7 @@ func (m *Manager) MetadataWritten(absPath string, notes map[string]string) map[s
 		if err != nil {
 			continue
 		}
-		id, _, _, found, err := store.GetPathCache(absPath)
+		id, _, _, found, err := store.GetPathCache(AsListed(lib.SourcePath, absPath))
 		if err != nil || !found {
 			continue
 		}

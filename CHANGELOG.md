@@ -8,6 +8,10 @@ All notable changes to this project are documented in this file.
 ### Changed
 - **Published galleries read like a comic**: row by row from left to right, the oldest photo first, on share-link galleries and website albums. Before, the photos ran down the left column first, in the order they were collected. The two photos of a row are equally high and neither is cropped; a photo added later goes where its date puts it, one without a date comes last. Galleries published before change when they are built again.
 
+### Fixed
+- **Photos or videos missing from a folder with an umlaut or accent in its name (macOS).** A letter like ö has two spellings in Unicode, and a Mac lists a folder on a share by the other one than it was copied with. The library then held one folder twice, with the photos copied in Unterlumen in one and what a scan found in the other, and publishing could say the photos were "not in their folder any more". Files are now known by the spelling the disk lists, and the next scan of the folder or library brings the two together without reading the photos again.
+- **A gallery's first publish said the link did not answer.** It asked the destination's start page, which a host for share links does not have; it now asks for the gallery itself, and Open in browser opens the gallery.
+
 ## [0.28.0] - 2026-12-21
 
 ### Added

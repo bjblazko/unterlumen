@@ -39,6 +39,7 @@ type Indexer struct {
 	store      *Store
 	libDir     string
 	sourcePath string
+	speller    *speller // how the disk lists the names below sourcePath
 	newPhotos  int
 	// notesReplace caches Store.NotesInSidecars for the indexer's run.
 	notesReplace *bool
@@ -52,13 +53,14 @@ type Indexer struct {
 
 // NewIndexer creates an Indexer for the given store and source path.
 func NewIndexer(store *Store, libDir, sourcePath string) *Indexer {
-	return &Indexer{store: store, libDir: libDir, sourcePath: sourcePath}
+	return &Indexer{store: store, libDir: libDir, sourcePath: sourcePath, speller: newSpeller(sourcePath)}
 }
 
 // IndexFile indexes a single file. Safe to call concurrently with other indexers
 // on the same library, but not with a concurrent full scan on the same Indexer.
+// The file is known by the path the disk lists it by.
 func (idx *Indexer) IndexFile(absPath string) error {
-	return idx.indexFile(absPath)
+	return idx.indexFile(idx.speller.asListed(absPath))
 }
 
 // NewPhotos returns the number of new photos indexed since this Indexer was created.
@@ -86,6 +88,7 @@ func (idx *Indexer) Run(ctx context.Context, progress chan<- Progress) {
 		return
 	}
 
+	idx.respell(files)
 	total := len(files)
 	for i, absPath := range files {
 		select {
@@ -136,15 +139,10 @@ func (idx *Indexer) RunScanNewInFolder(ctx context.Context, progress chan<- Prog
 		}
 	}()
 
-	scanRoot := idx.sourcePath
-	if subfolder != "" {
-		candidate := filepath.Join(idx.sourcePath, filepath.Clean(subfolder))
-		// Reject paths that escape the source directory.
-		if candidate != idx.sourcePath && !strings.HasPrefix(candidate, idx.sourcePath+string(filepath.Separator)) {
-			progress <- Progress{Error: "invalid subfolder path", Finished: true}
-			return
-		}
-		scanRoot = candidate
+	scanRoot, pathErr := idx.resolveSubfolder(subfolder)
+	if pathErr != "" {
+		progress <- Progress{Error: pathErr, Finished: true}
+		return
 	}
 
 	files, sidecars, err := collectFilesAndSidecars(scanRoot)
@@ -155,6 +153,7 @@ func (idx *Indexer) RunScanNewInFolder(ctx context.Context, progress chan<- Prog
 		return
 	}
 
+	idx.respell(files)
 	total := len(files)
 	for i, absPath := range files {
 		select {
@@ -535,14 +534,10 @@ func (idx *Indexer) RunInFolder(ctx context.Context, progress chan<- Progress, s
 		}
 	}()
 
-	scanRoot := idx.sourcePath
-	if subfolder != "" {
-		candidate := filepath.Join(idx.sourcePath, filepath.Clean(subfolder))
-		if candidate != idx.sourcePath && !strings.HasPrefix(candidate, idx.sourcePath+string(filepath.Separator)) {
-			progress <- Progress{Error: "invalid subfolder path", Finished: true}
-			return
-		}
-		scanRoot = candidate
+	scanRoot, pathErr := idx.resolveSubfolder(subfolder)
+	if pathErr != "" {
+		progress <- Progress{Error: pathErr, Finished: true}
+		return
 	}
 
 	files, sidecars, err := collectFilesAndSidecars(scanRoot)
@@ -553,6 +548,7 @@ func (idx *Indexer) RunInFolder(ctx context.Context, progress chan<- Progress, s
 		return
 	}
 
+	idx.respell(files)
 	total := len(files)
 	for i, absPath := range files {
 		select {
@@ -575,7 +571,7 @@ func (idx *Indexer) RunInFolder(ctx context.Context, progress chan<- Progress, s
 }
 
 // resolveSubfolder validates and resolves subfolder (relative to sourcePath) to an
-// absolute scan root. Returns an error message if the path escapes sourcePath.
+// absolute scan root, as the disk lists it. Returns an error message if the path escapes sourcePath.
 func (idx *Indexer) resolveSubfolder(subfolder string) (string, string) {
 	if subfolder == "" {
 		return idx.sourcePath, ""
@@ -584,7 +580,7 @@ func (idx *Indexer) resolveSubfolder(subfolder string) (string, string) {
 	if candidate != idx.sourcePath && !strings.HasPrefix(candidate, idx.sourcePath+string(filepath.Separator)) {
 		return "", "invalid subfolder path"
 	}
-	return candidate, ""
+	return idx.speller.asListed(candidate), ""
 }
 
 // RunRegenerateMissingPreviewsInFolder generates thumbnails for photos inside
@@ -691,14 +687,10 @@ func (idx *Indexer) RunCleanupInFolder(ctx context.Context, progress chan<- Prog
 		}
 	}()
 
-	scanRoot := idx.sourcePath
-	if subfolder != "" {
-		candidate := filepath.Join(idx.sourcePath, filepath.Clean(subfolder))
-		if candidate != idx.sourcePath && !strings.HasPrefix(candidate, idx.sourcePath+string(filepath.Separator)) {
-			progress <- Progress{Error: "invalid subfolder path", Finished: true}
-			return
-		}
-		scanRoot = candidate
+	scanRoot, pathErr := idx.resolveSubfolder(subfolder)
+	if pathErr != "" {
+		progress <- Progress{Error: pathErr, Finished: true}
+		return
 	}
 
 	settleFolder := ""
@@ -710,6 +702,7 @@ func (idx *Indexer) RunCleanupInFolder(ctx context.Context, progress chan<- Prog
 		progress <- Progress{Error: nothingRemoved(err), Finished: true}
 		return
 	}
+	idx.respell(files)
 	presentPaths := fileSet(files)
 
 	var refs []PhotoRef
@@ -762,6 +755,7 @@ func (idx *Indexer) RunCleanup(ctx context.Context, progress chan<- Progress) {
 		progress <- Progress{Error: nothingRemoved(err), Finished: true}
 		return
 	}
+	idx.respell(files)
 	presentPaths := fileSet(files)
 
 	refs, err := idx.store.ListAllPhotoRefs()

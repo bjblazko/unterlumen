@@ -207,12 +207,18 @@ class PublishDialog {
         }
     }
 
+    // The gallery's own address. Before a gallery's first run its row knows
+    // only the destination's, whose start page a share-link host may not have.
+    _url() {
+        return this._result?.url || this._row.url;
+    }
+
     async _check() {
         this._setStep('check', 'doing');
         try {
             let reachable = false;
             await PublishedGalleryAPI.checkReachability(
-                [{ channelSlug: this._row.channelSlug, postID: this._row.postID || this._result?.postID || '', rowKey: this._row.rowKey, url: this._row.url }],
+                [{ channelSlug: this._row.channelSlug, postID: this._row.postID || this._result?.postID || '', rowKey: this._row.rowKey, url: this._url() }],
                 (evt) => { reachable = !!evt.reachable; this._checkError = evt.error; },
             );
             this._reachable = reachable;
@@ -271,7 +277,7 @@ class PublishDialog {
 
     _resultHTML(failed, localPath) {
         const showsHTML = !!(this._result.sitePath || this._result.galleryPath);
-        const url = this._row.url;
+        const url = this._url();
         return `
             <p class="publish-summary">${escapeHtml(this._resultSummary())}</p>
             ${failed.length ? `<div class="publish-failed"><p class="form-hint">${t('{files} could not be exported and stayed collected for the gallery.', { files: countText(failed.length, 'file') })}</p></div>` : ''}

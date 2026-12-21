@@ -541,7 +541,7 @@ func TestGenerateDraft_PartialFailure_CrossLibraryPhotoIDCollision_KeepsFailedPe
 
 func TestGenerateDraft_GalleryChannel_CreatesGalleryAndClearsDraft(t *testing.T) {
 	mux, mgr, chStore, draftStore := setupGenerateTestMux(t)
-	if err := chStore.Save(&channels.Channel{Slug: "website", Name: "Website", Format: "jpeg", Quality: 85, GalleryExport: true}); err != nil {
+	if err := chStore.Save(&channels.Channel{Slug: "website", Name: "Website", Format: "jpeg", Quality: 85, GalleryExport: true, SiteURL: "https://photos.example"}); err != nil {
 		t.Fatalf("Save channel: %v", err)
 	}
 	libID := seedLibraryPhoto(t, mgr, "photo1")
@@ -577,6 +577,10 @@ func TestGenerateDraft_GalleryChannel_CreatesGalleryAndClearsDraft(t *testing.T)
 	galleryPath, _ := complete["galleryPath"].(string)
 	if galleryPath == "" {
 		t.Fatal("expected non-empty galleryPath in complete event")
+	}
+	// The gallery's own address, which did not exist before this run.
+	if want := "https://photos.example/" + filepath.Base(galleryPath) + "/"; complete["url"] != want {
+		t.Errorf("url = %v, want %s", complete["url"], want)
 	}
 
 	if _, err := draftStore.Get("website", draft.ID); err == nil {
