@@ -24,12 +24,15 @@ import (
 // waiting on a black-holed TCP connection.
 const testConnectionTimeout = 15 * time.Second
 
-// deployTimeout bounds a full rsync deploy. A real photo-site sync can take
-// a while (many files/large albums), so this is generous compared to
-// testConnectionTimeout, but it still guarantees the HTTP handler calling
-// Deploy eventually gets an answer instead of blocking forever on a
-// hung/black-holed connection.
-const deployTimeout = 5 * time.Minute
+// deployTimeout bounds a full rsync deploy: an album with videos is hundreds
+// of megabytes, which a home connection uploads for longer than the five
+// minutes that were enough for photos. A connection that went dead is
+// noticed much sooner, by stalledSeconds.
+const deployTimeout = 2 * time.Hour
+
+// stalledSeconds is how long rsync waits without a byte moving before it
+// gives up.
+const stalledSeconds = 120
 
 // sshConnectTimeout bounds the SSH-level TCP connection attempt itself (as
 // opposed to the outer process timeout above). Without this, a
@@ -199,6 +202,7 @@ func rsyncArgs(t Target, localDir string) []string {
 	remote := strings.TrimRight(t.RemotePath, "/") + "/"
 	return []string{
 		"-az",
+		fmt.Sprintf("--timeout=%d", stalledSeconds),
 		"--exclude=site.json",
 		"--exclude=gallery.json",
 		"--exclude=drafts.json",

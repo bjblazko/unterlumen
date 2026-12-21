@@ -278,13 +278,13 @@ func (sa *sidecarAlbum) add(ch *channels.Channel, p lib.Photo, pub media.Publica
 		sa.unaddressed = append(sa.unaddressed, p.PathHint)
 	}
 	name := exportedFilename(ch, pub.PublishedAt, p.PathHint)
-	sa.photos = append(sa.photos, site.Photo{PhotoID: p.ID, Filename: name, ThumbFilename: "thumbs/" + name})
+	sa.photos = append(sa.photos, site.Photo{PhotoID: p.ID, Filename: name, ThumbFilename: exportThumbName(name)})
 }
 
 // exportedFilename is the name a photo gets in an album folder: channel,
 // publish time and the photo's own name, the same scheme buildOne writes.
 func exportedFilename(ch *channels.Channel, publishedAt time.Time, pathHint string) string {
-	ext := exportExt(ch)
+	ext := exportExtFor(ch, pathHint)
 	base := strings.TrimSuffix(filepath.Base(pathHint), filepath.Ext(pathHint))
 	return ch.Slug + "_" + publishedAt.UTC().Format("20060102T150405Z") + "_" + base + ext
 }

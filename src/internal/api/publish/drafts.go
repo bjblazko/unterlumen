@@ -6,6 +6,7 @@ import (
 
 	"huepattl.de/unterlumen/internal/channels"
 	lib "huepattl.de/unterlumen/internal/library"
+	"huepattl.de/unterlumen/internal/media"
 	"huepattl.de/unterlumen/internal/site"
 )
 
@@ -49,10 +50,12 @@ func collectDraft(mgr *lib.Manager, chStore *channels.Store, draftStore *channel
 			http.Error(w, "invalid gallery id", http.StatusBadRequest)
 			return
 		}
-		if _, err := mgr.OpenStore(libID); err != nil {
+		store, err := mgr.OpenStore(libID)
+		if err != nil {
 			http.Error(w, "library not found", http.StatusNotFound)
 			return
 		}
+		defer store.Close()
 		ch, chErr := chStore.Get(slug)
 		if chErr != nil {
 			http.Error(w, "channel not found: "+chErr.Error(), http.StatusBadRequest)
@@ -61,13 +64,11 @@ func collectDraft(mgr *lib.Manager, chStore *channels.Store, draftStore *channel
 
 		photos := make([]channels.DraftPhoto, len(body.PhotoIDs))
 		for i, id := range body.PhotoIDs {
-			photos[i] = channels.DraftPhoto{LibraryID: libID, PhotoID: id}
+			path, _ := store.GetPhotoPathHint(id)
+			photos[i] = channels.DraftPhoto{LibraryID: libID, PhotoID: id, Video: media.IsVideo(path)}
 		}
 
-		var (
-			draft *channels.Draft
-			err   error
-		)
+		var draft *channels.Draft
 		if body.DraftID != "" {
 			draft, err = draftStore.AppendPhotos(slug, body.DraftID, photos)
 		} else {
@@ -80,10 +81,7 @@ func collectDraft(mgr *lib.Manager, chStore *channels.Store, draftStore *channel
 			return
 		}
 
-		if store, openErr := mgr.OpenStore(libID); openErr == nil {
-			defer store.Close()
-			writePendingMarkers(store, body.PhotoIDs, slug, draft, draftAlbumTitle(ch, chStore, draft))
-		}
+		writePendingMarkers(store, body.PhotoIDs, slug, draft, draftAlbumTitle(ch, chStore, draft))
 
 		writeJSON(w, draft)
 	}

@@ -15,6 +15,7 @@ type PublishedPost struct {
 	PublishedAt time.Time // the first publish
 	UpdatedAt   time.Time // the last one, when photos were added later; zero otherwise
 	PhotoCount  int
+	VideoCount  int // how many of PhotoCount are videos
 }
 
 // PublishedPosts returns every post of the destination slug across all
@@ -42,6 +43,11 @@ func (m *Manager) PublishedPosts(slug string) ([]PublishedPost, error) {
 	out := make([]PublishedPost, 0, len(posts))
 	for id, p := range posts {
 		p.PhotoCount = len(photos[id])
+		for _, video := range photos[id] {
+			if video {
+				p.VideoCount++
+			}
+		}
 		out = append(out, *p)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].PublishedAt.After(out[j].PublishedAt) })
@@ -66,12 +72,14 @@ func (m *Manager) PublishedPost(slug, postID string) (PublishedPost, bool) {
 // "built:<slug>:" prefix.
 type metaRow struct {
 	photoID, rest, value string
+	video                bool
 }
 
 // builtMeta reads the album-qualified publication keys of slug.
 func (s *Store) builtMeta(slug string) ([]metaRow, error) {
 	prefix := "built:" + slug + ":"
-	rows, err := s.db.Query(`SELECT photo_id, substr(key, ?), value FROM photo_meta
+	rows, err := s.db.Query(`SELECT photo_id, substr(key, ?), value,
+			photo_id IN (SELECT id FROM photos WHERE ext IN `+videoExtSet+`) FROM photo_meta
 		WHERE substr(key, 1, ?) = ?`, len(prefix)+1, len(prefix), prefix)
 	if err != nil {
 		return nil, err
@@ -80,7 +88,7 @@ func (s *Store) builtMeta(slug string) ([]metaRow, error) {
 	var out []metaRow
 	for rows.Next() {
 		var r metaRow
-		if err := rows.Scan(&r.photoID, &r.rest, &r.value); err != nil {
+		if err := rows.Scan(&r.photoID, &r.rest, &r.value, &r.video); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -106,7 +114,7 @@ func collectPostRow(posts map[string]*PublishedPost, photos map[string]map[strin
 	}
 	switch field {
 	case "":
-		photos[postID][r.photoID] = true
+		photos[postID][r.photoID] = r.video
 		if t, err := time.Parse(time.RFC3339, r.value); err == nil {
 			p.stamp(t)
 		}

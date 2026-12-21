@@ -221,11 +221,12 @@ func (p *publishRun) albumDates() (publishedAt, updatedAt time.Time) {
 }
 
 // buildPhotos exports every draft photo, one buildResult per draft.Photos
-// entry in the same order, calling each after every photo.
-func (p *publishRun) buildPhotos(thumbDir string, each func(i int, res buildResult)) []buildResult {
+// entry in the same order, calling before and each around every photo.
+func (p *publishRun) buildPhotos(withThumbs bool, before func(i int, dp channels.DraftPhoto), each func(i int, res buildResult)) []buildResult {
 	var results []buildResult
 	for i, dp := range p.draft.Photos {
-		res := buildOne(p.stores[dp.LibraryID], p.ch, p.pub, p.ts, p.target.outDir, thumbDir, dp.PhotoID, true)
+		before(i, dp)
+		res := buildOne(p.stores[dp.LibraryID], p.ch, p.pub, p.ts, p.target.outDir, withThumbs, dp.PhotoID, true)
 		results = append(results, res)
 		each(i, res)
 	}
@@ -274,7 +275,7 @@ func (p *publishRun) clearSucceededPhotos(results []buildResult) {
 
 // publishFiles is the fast synchronous path for regular (non-gallery) builds.
 func (p *publishRun) publishFiles(w http.ResponseWriter) {
-	results := p.buildPhotos("", func(int, buildResult) {})
+	results := p.buildPhotos(false, func(int, channels.DraftPhoto) {}, func(int, buildResult) {})
 	p.clearSucceededPhotos(results)
 	writeJSON(w, map[string]any{"postID": p.target.postID, "outputPath": p.target.outDir, "results": results})
 }
@@ -302,7 +303,14 @@ func (p *publishRun) publishGallery(w http.ResponseWriter, mgr *lib.Manager) {
 	}
 
 	total := len(p.draft.Photos)
-	results := p.buildPhotos(thumbDir, func(i int, res buildResult) {
+	// A video takes minutes where a photo takes a moment, so its name comes
+	// before it is converted, not after.
+	converting := func(i int, dp channels.DraftPhoto) {
+		if name := p.videoName(dp); name != "" {
+			emit(map[string]any{"step": "photo", "done": i, "total": total, "file": name, "video": name})
+		}
+	}
+	results := p.buildPhotos(true, converting, func(i int, res buildResult) {
 		emit(map[string]any{"step": "photo", "done": i + 1, "total": total, "file": res.Filename})
 	})
 	// Photos were collected and not one could be exported: nothing is
@@ -416,7 +424,7 @@ func (p *publishRun) saveGalleryState(items []site.GalleryItem, zipName string) 
 func sitePhotosOf(items []site.GalleryItem) []site.Photo {
 	photos := make([]site.Photo, len(items))
 	for i, item := range items {
-		photos[i] = site.Photo{PhotoID: item.PhotoID, Filename: item.Filename, ThumbFilename: item.ThumbFilename}
+		photos[i] = site.Photo{PhotoID: item.PhotoID, Filename: item.Filename, ThumbFilename: item.ThumbFilename, Duration: item.Duration}
 	}
 	return photos
 }
@@ -428,7 +436,7 @@ func (p *publishRun) updateSite(items []site.GalleryItem, zipName string, emit f
 	siteDir := filepath.Join(p.channelDir, "site")
 	// Only update cover on initial build (new album).
 	if !p.addToExisting {
-		if cover, err := os.ReadFile(filepath.Join(p.target.outDir, items[0].ThumbFilename)); err == nil {
+		if cover, err := os.ReadFile(filepath.Join(p.target.outDir, site.CoverThumb(items))); err == nil {
 			os.WriteFile(filepath.Join(p.target.outDir, "cover.jpg"), cover, 0o644) //nolint:errcheck
 		}
 	}
@@ -531,6 +539,7 @@ func mergePhotoItems(existing []site.Photo, results []buildResult) []site.Galler
 			ThumbFilename: res.ThumbFilename,
 			Width:         res.Width,
 			Height:        res.Height,
+			Duration:      res.Duration,
 		})
 	}
 	return items
@@ -545,6 +554,19 @@ func dropExtraFile(res buildResult) {
 	if res.ThumbFilename != "" {
 		os.Remove(filepath.Join(filepath.Dir(res.OutputPath), res.ThumbFilename)) //nolint:errcheck
 	}
+}
+
+// videoName is the file name of a collected video, "" for a photo.
+func (p *publishRun) videoName(dp channels.DraftPhoto) string {
+	store, ok := p.stores[dp.LibraryID]
+	if !ok {
+		return ""
+	}
+	path, err := store.GetPhotoPathHint(store.CurrentPhotoID(dp.PhotoID))
+	if err != nil || !media.IsVideo(path) {
+		return ""
+	}
+	return filepath.Base(path)
 }
 
 func noneBuilt(results []buildResult) bool {

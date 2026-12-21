@@ -49,6 +49,8 @@ type PublishedGallery struct {
 	// or the pending draft's photo count layered onto an already-generated
 	// gallery. Zero when there is no pending draft.
 	PendingCount int `json:"pendingCount"`
+	// PendingVideoCount is how many of PendingCount are videos.
+	PendingVideoCount int `json:"pendingVideoCount,omitempty"`
 	// DraftID identifies the pending draft backing this row's status, if any
 	// — lets the frontend open the Publish dialog against that exact draft.
 	DraftID string `json:"draftID,omitempty"`
@@ -153,6 +155,7 @@ func listAllGalleries(mgr *lib.Manager, chStore *channels.Store, draftStore *cha
 				if ds := byPostID[it.PostID]; len(ds) > 0 {
 					row.Status = "live-pending"
 					row.PendingCount = len(ds[0].Photos)
+					row.PendingVideoCount = collectedVideos(ds[0].Photos)
 					row.DraftID = ds[0].ID
 					matched[ds[0].ID] = true
 				}
@@ -208,6 +211,16 @@ func draftsByPostID(drafts []*channels.Draft) map[string][]*channels.Draft {
 	return out
 }
 
+func collectedVideos(photos []channels.DraftPhoto) int {
+	n := 0
+	for _, p := range photos {
+		if p.Video {
+			n++
+		}
+	}
+	return n
+}
+
 // draftOnlyRow builds a synthetic PublishedGallery row for a draft that has
 // no corresponding generated gallery/album yet. Title falls back to the
 // channel's own name when the draft has none — always the case for
@@ -226,18 +239,20 @@ func draftOnlyRow(ch *channels.Channel, d *channels.Draft) PublishedGallery {
 		galleryListItem: galleryListItem{
 			Title:      title,
 			PhotoCount: len(d.Photos),
+			VideoCount: collectedVideos(d.Photos),
 			Unlisted:   d.Target.Unlisted,
 		},
-		ChannelSlug:    ch.Slug,
-		ChannelName:    ch.Name,
-		ChannelHandler: ch.Handler,
-		GalleryExport:  ch.GalleryExport,
-		URL:            url,
-		URLGuessed:     guessed,
-		Status:         "draft",
-		PendingCount:   len(d.Photos),
-		DraftID:        d.ID,
-		RowKey:         rowKeyFor(ch.Slug, "", d.ID),
+		ChannelSlug:       ch.Slug,
+		ChannelName:       ch.Name,
+		ChannelHandler:    ch.Handler,
+		GalleryExport:     ch.GalleryExport,
+		URL:               url,
+		URLGuessed:        guessed,
+		Status:            "draft",
+		PendingCount:      len(d.Photos),
+		PendingVideoCount: collectedVideos(d.Photos),
+		DraftID:           d.ID,
+		RowKey:            rowKeyFor(ch.Slug, "", d.ID),
 	}
 }
 
@@ -669,7 +684,7 @@ func postItems(mgr *lib.Manager, slug string) []galleryListItem {
 	items := make([]galleryListItem, 0, len(posts))
 	for _, p := range posts {
 		items = append(items, galleryListItem{
-			PostID: p.PostID, Title: p.Title, PhotoCount: p.PhotoCount,
+			PostID: p.PostID, Title: p.Title, PhotoCount: p.PhotoCount, VideoCount: p.VideoCount,
 			PublishedAt: p.PublishedAt, UpdatedAt: p.UpdatedAt, GeneratedAt: p.PublishedAt,
 		})
 	}

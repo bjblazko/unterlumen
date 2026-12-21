@@ -1,6 +1,6 @@
 // video.js — videos among the photos (ADR-0058): how a tile says it is a
 // video, the short clip it plays under the pointer, and whether videos are
-// shown at all. Videos are listed and played, never edited.
+// shown at all. Videos are listed, played and published, never edited.
 
 const VIDEO_EXTS = ['mp4', 'm4v', 'mov', 'webm', 'mkv', 'avi', 'mts', 'm2ts', '3gp'];
 
@@ -15,6 +15,16 @@ function formatDuration(seconds) {
     const m = Math.floor((s % 3600) / 60);
     const ss = String(s % 60).padStart(2, '0');
     return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
+// photosAndVideosText counts a selection or a gallery in a sentence: "3 photos",
+// "1 video", "3 photos and 1 video". n is all of them, videos how many of
+// those are videos.
+function photosAndVideosText(n, videos = 0) {
+    const photos = n - videos;
+    if (!videos) return countText(n, 'photo');
+    if (!photos) return countText(videos, 'video');
+    return t('{photos} and {videos}', { photos: countText(photos, 'photo'), videos: countText(videos, 'video') });
 }
 
 // videoBadgeHTML is what a tile always carries over its picture: a video's

@@ -3,7 +3,6 @@ package site
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"html/template"
 	"os"
 	"path/filepath"
@@ -52,12 +51,13 @@ func SaveGalleryState(statePath string, gs *GalleryState) error {
 	return os.WriteFile(statePath, data, 0o600)
 }
 
-// GalleryItem describes one photo in the exported HTML gallery.
+// GalleryItem describes one photo or video in the exported HTML gallery.
 type GalleryItem struct {
-	PhotoID       string // library photo ID (SHA-256); empty for pre-photoID entries
-	Filename      string // full-res filename (relative to index.html)
-	ThumbFilename string // thumbnail filename (relative to index.html)
-	Width, Height int    // full-res dimensions
+	PhotoID       string  // library photo ID (SHA-256); empty for pre-photoID entries
+	Filename      string  // full-res filename (relative to index.html)
+	ThumbFilename string  // thumbnail filename (relative to index.html)
+	Width, Height int     // full-res dimensions
+	Duration      float64 // a video's length in seconds; 0 when not known
 }
 
 // thumbDimensions returns approximate thumbnail dimensions for a GalleryItem.
@@ -70,23 +70,6 @@ func (item GalleryItem) thumbDimensions() (w, h int) {
 		return item.Width, item.Height
 	}
 	return 700, item.Height * 700 / item.Width
-}
-
-// galleryFigureData holds per-photo data for static figure tag generation.
-// Used by both galleryTmpl (gallery.go) and siteGalleryTmpl (site.go).
-type galleryFigureData struct {
-	Index       int
-	Thumb       string
-	Full        string
-	Loading     string // "eager" or "lazy"
-	Alt         string
-	ThumbWidth  int // 0 = omit width/height attrs
-	ThumbHeight int
-}
-
-type galleryPhoto struct {
-	Full  string `json:"full"`
-	Thumb string `json:"thumb"`
 }
 
 // GalleryOptions carries optional extras for the generated gallery page.
@@ -283,30 +266,27 @@ footer {
 html.theme-light footer { color: #a09890; }
 footer a { color: inherit; text-decoration: none; }
 footer a:hover { color: var(--text-dim); }
-</style>
+` + galleryVideoCSS + `</style>
 </head>
 <body>
 <header>
   <h1>{{.Title}}</h1>
   <div class="header-meta">
-    <span class="photo-count">{{.PhotoCount}} photo{{if ne .PhotoCount 1}}s{{end}}</span>
+    <span class="photo-count">{{if .Media.Both}}{{.Media.PhotoCount}} &middot; <a class="video-jump" href="#videos">{{.Media.VideoCount}}</a>{{else if .Media.Videos}}{{.Media.VideoCount}}{{else}}{{.Media.PhotoCount}}{{end}}</span>
     <div class="header-actions">
-      {{if .ZipFilename}}<a class="dl-btn" href="{{.ZipFilename}}" download><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download all photos</a>{{end}}
+      {{if .ZipFilename}}<a class="dl-btn" href="{{.ZipFilename}}" download><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> {{.Media.DownloadLabel}}</a>{{end}}
       <button id="theme-toggle" class="theme-btn">Light</button>
     </div>
   </div>
 </header>
 
-<main class="gallery" id="gallery">
-{{range .Figures}}<figure data-index="{{.Index}}">
-  <img src="{{.Thumb}}" loading="{{.Loading}}" alt="{{.Alt}}"{{if .ThumbWidth}} width="{{.ThumbWidth}}" height="{{.ThumbHeight}}"{{end}}>
-</figure>
-{{end}}</main>
+` + galleryMainHTML + `
 
 <div id="lb">
   <button id="lb-close" title="Close (Esc)">&times;</button>
   <button class="lb-nav" id="lb-prev" title="Previous (←)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-  <img id="lb-img" src="" alt="">
+  <img id="lb-img" alt="">
+  ` + lightboxVideoHTML + `
   <button class="lb-nav" id="lb-next" title="Next (→)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
   <div id="lb-counter"></div>
 </div>
@@ -316,7 +296,7 @@ footer a:hover { color: var(--text-dim); }
   <a href="https://github.com/bjblazko/unterlumen" target="_blank" rel="noopener" title="View on GitHub"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
 </footer>
 
-<script type="application/json" id="ul-photos">{{.PhotosJSON}}</script>
+<script type="application/json" id="ul-photos">{{.Media.PhotosJSON}}</script>
 <script src="gallery.js"></script>
 </body>
 </html>
@@ -337,9 +317,7 @@ const galleryThemeInitJS = `(function(){var t=localStorage.getItem('ul-theme')||
 // this project's own deployment docs recommend for a site hosting this
 // generator's output, silently blocks any inline <script> from running at
 // all, with no visible error to the visitor.
-const galleryLightboxJS = `const photos = JSON.parse(document.getElementById('ul-photos').textContent);
-let cur = 0;
-
+const galleryLightboxJS = lightboxJS + `
 (function () {
   var root = document.documentElement;
   function applyTheme(t) { root.classList.toggle('theme-light', t === 'light'); }
@@ -355,44 +333,6 @@ let cur = 0;
   });
   syncBtn();
 }());
-
-function openLightbox(idx) {
-  cur = idx;
-  const lb = document.getElementById('lb');
-  document.getElementById('lb-img').src = photos[idx].full;
-  lb.classList.add('open');
-  document.body.style.overflow = 'hidden';
-  updateCounter();
-}
-
-function closeLightbox() {
-  document.getElementById('lb').classList.remove('open');
-  document.getElementById('lb-img').src = '';
-  document.body.style.overflow = '';
-}
-
-function prev() { openLightbox((cur - 1 + photos.length) % photos.length); }
-function next() { openLightbox((cur + 1) % photos.length); }
-
-function updateCounter() {
-  document.getElementById('lb-counter').textContent = (cur + 1) + ' / ' + photos.length;
-}
-
-document.getElementById('lb-close').addEventListener('click', closeLightbox);
-document.getElementById('lb-prev').addEventListener('click', prev);
-document.getElementById('lb-next').addEventListener('click', next);
-document.getElementById('lb').addEventListener('click', e => { if (e.target === e.currentTarget) closeLightbox(); });
-
-document.addEventListener('keydown', e => {
-  if (!document.getElementById('lb').classList.contains('open')) return;
-  if (e.key === 'ArrowLeft')  { e.preventDefault(); prev(); }
-  if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
-  if (e.key === 'Escape')     { e.preventDefault(); closeLightbox(); }
-});
-
-document.querySelectorAll('#gallery figure').forEach(fig => {
-  fig.addEventListener('click', () => openLightbox(parseInt(fig.dataset.index, 10)));
-});
 `
 
 // WriteGalleryAssets writes theme-init.js and gallery.js into dir (a single
@@ -408,44 +348,15 @@ func WriteGalleryAssets(dir string) error {
 
 // GenerateGallery returns a self-contained index.html for the given title, photos, and options.
 func GenerateGallery(title string, items []GalleryItem, opts GalleryOptions) []byte {
-	total := len(items)
-	photos := make([]galleryPhoto, 0, total)
-	figures := make([]galleryFigureData, 0, total)
-	for i, item := range items {
-		photos = append(photos, galleryPhoto{Full: item.Filename, Thumb: item.ThumbFilename})
-		loading := "lazy"
-		if i < 2 {
-			loading = "eager"
-		}
-		alt := fmt.Sprintf("%s – Photo %d of %d", title, i+1, total)
-		tw, th := item.thumbDimensions()
-		figures = append(figures, galleryFigureData{
-			Index:       i,
-			Thumb:       item.ThumbFilename,
-			Full:        item.Filename,
-			Loading:     loading,
-			Alt:         alt,
-			ThumbWidth:  tw,
-			ThumbHeight: th,
-		})
-	}
-	photosJSON, _ := json.Marshal(photos)
-
-	description := fmt.Sprintf("A collection of %d photo", total)
-	if total != 1 {
-		description += "s"
-	}
-	if opts.DateStr != "" {
-		description += ", " + opts.DateStr
-	}
-	description += "."
+	m := buildGalleryMedia(title, items)
+	description := m.describe(opts.DateStr)
 
 	ldMap := map[string]any{
 		"@context":      "https://schema.org",
 		"@type":         "ImageGallery",
 		"name":          title,
 		"description":   description,
-		"numberOfItems": total,
+		"numberOfItems": len(items),
 	}
 	if !opts.PublishedAt.IsZero() {
 		ldMap["datePublished"] = opts.PublishedAt.UTC().Format("2006-01-02")
@@ -457,19 +368,15 @@ func GenerateGallery(title string, items []GalleryItem, opts GalleryOptions) []b
 		Title       string
 		Description string
 		LDJSON      template.JS
-		PhotosJSON  template.JS
+		Media       galleryMedia
 		ZipFilename string
-		Figures     []galleryFigureData
-		PhotoCount  int
 		Unlisted    bool
 	}{
 		Title:       title,
 		Description: description,
 		LDJSON:      template.JS(ldJSON),
-		PhotosJSON:  template.JS(photosJSON),
+		Media:       m,
 		ZipFilename: opts.ZipFilename,
-		Figures:     figures,
-		PhotoCount:  total,
 		Unlisted:    opts.Unlisted,
 	})
 	return buf.Bytes()
@@ -481,7 +388,7 @@ func BuildGalleryItems(photos []Photo) []GalleryItem {
 	photos = DedupePhotos(photos)
 	items := make([]GalleryItem, len(photos))
 	for i, p := range photos {
-		items[i] = GalleryItem{PhotoID: p.PhotoID, Filename: p.Filename, ThumbFilename: p.ThumbFilename}
+		items[i] = GalleryItem{PhotoID: p.PhotoID, Filename: p.Filename, ThumbFilename: p.ThumbFilename, Duration: p.Duration}
 	}
 	return items
 }

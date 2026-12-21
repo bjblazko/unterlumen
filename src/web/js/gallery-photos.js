@@ -1,4 +1,4 @@
-// gallery-photos.js — the photos a published share-link gallery holds, on
+// gallery-photos.js — the photos and videos a published share-link gallery holds, on
 // its page in Galleries, and taking some of them out. The gallery is built
 // from its own copies, so deleting an original or publishing again keeps a
 // photo in it; this is how one leaves: out of the page and the download,
@@ -45,10 +45,11 @@ class GalleryPhotos {
             return;
         }
         this._el.innerHTML = `
-            <h2 class="gal-section-title">${t('In the gallery: {photos}', { photos: countText(this._photos.length, 'photo') })}</h2>
+            <h2 class="gal-section-title">${t('In the gallery: {photos}', { photos: photosAndVideosText(this._photos.length, this._photos.filter(p => p.video).length) })}</h2>
             <div class="gal-photo-grid">${this._photos.map(p => `
                 <button type="button" class="gal-photo" data-file="${escapeHtml(p.file)}" aria-pressed="false" title="${escapeHtml(p.file)}">
                     ${p.hasThumb ? `<img src="${escapeHtml(GalleryPhotosAPI.thumbURL(this._row, p.file))}" alt="" loading="lazy">` : ''}
+                    ${videoBadgeHTML(p, p)}
                 </button>`).join('')}</div>
             <div class="gal-photos-actions">
                 <button type="button" class="btn btn-sm" id="gal-photos-remove" disabled>${t('Take out of the gallery…')}</button>
@@ -66,8 +67,12 @@ class GalleryPhotos {
         const action = this._el.querySelector('#gal-photos-remove');
         action.disabled = this._chosen.size === 0;
         action.textContent = this._chosen.size
-            ? t('Take {photos} out of the gallery…', { photos: countText(this._chosen.size, 'photo') })
+            ? t('Take {photos} out of the gallery…', { photos: this._chosenText() })
             : t('Take out of the gallery…');
+    }
+
+    _chosenText() {
+        return photosAndVideosText(this._chosen.size, [...this._chosen].filter(isVideoName).length);
     }
 
     // One decision about what is on screen: a dialog (ADR-0033).
@@ -77,7 +82,7 @@ class GalleryPhotos {
             ? t('Their copies are deleted here and on {host}, and the page is uploaded again.', { host: host.text })
             : t('Their copies are deleted from the output folder.');
         new Dialog({
-            title: t('Take {photos} out of "{gallery}"?', { photos: countText(this._chosen.size, 'photo'), gallery: galleryTitle(this._row) }),
+            title: t('Take {photos} out of "{gallery}"?', { photos: this._chosenText(), gallery: galleryTitle(this._row) }),
             body: `<p>${escapeHtml(t('They leave the gallery\'s page and its download.'))} ${escapeHtml(where)} ${escapeHtml(t('The originals stay where they are.'))}</p>`,
             actions: [
                 { label: t('Cancel'), value: null },

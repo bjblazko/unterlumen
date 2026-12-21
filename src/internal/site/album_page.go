@@ -3,7 +3,6 @@ package site
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"html/template"
 	"strings"
 )
@@ -27,7 +26,7 @@ var siteGalleryTmpl = template.Must(template.New("sitegallery").Parse(`<!DOCTYPE
 <meta property="og:type" content="website">
 {{- end}}
 <script type="application/ld+json">{{.LDJSON}}</script>
-<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/style.css` + assetsVersion + `">
 <script src="../../assets/toggle.js"></script>
 </head>
 <body>
@@ -42,26 +41,24 @@ var siteGalleryTmpl = template.Must(template.New("sitegallery").Parse(`<!DOCTYPE
     <div class="header-actions">
       <button class="menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false">&#x22EF;</button>
       <div class="header-actions-inner">
-        {{if .ZipFilename}}<a class="dl-btn" href="{{.ZipFilename}}" download><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download all photos</a>{{end}}
+        {{if .ZipFilename}}<a class="dl-btn" href="{{.ZipFilename}}" download><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> {{.Media.DownloadLabel}}</a>{{end}}
         <button id="theme-toggle" class="theme-btn">Dark</button>
       </div>
     </div>
   </div>
   <div class="page-title">
     <a class="site-back" href="../../index.html" title="Back to albums"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><polyline points="15 18 9 12 15 6"/></svg></a>{{.Title}}
+    {{- if .Media.Both}}<span class="album-counts">{{.Media.PhotoCount}} &middot; <a class="video-jump" href="#videos">{{.Media.VideoCount}}</a></span>{{end}}
   </div>
 </header>
 
-<main class="gallery" id="gallery">
-{{range .Figures}}<figure data-index="{{.Index}}">
-  <img src="{{.Thumb}}" loading="{{.Loading}}" alt="{{.Alt}}">
-</figure>
-{{end}}</main>
+` + galleryMainHTML + `
 
 <div id="lb">
   <button id="lb-close" title="Close (Esc)">&times;</button>
   <button class="lb-nav" id="lb-prev" title="Previous (←)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-  <img id="lb-img" src="" alt="">
+  <img id="lb-img" alt="">
+  ` + lightboxVideoHTML + `
   <button class="lb-nav" id="lb-next" title="Next (→)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
   <div id="lb-counter"></div>
 </div>
@@ -80,16 +77,11 @@ var siteGalleryTmpl = template.Must(template.New("sitegallery").Parse(`<!DOCTYPE
   {{- end}}
 </footer>
 
-<script type="application/json" id="ul-photos">{{.PhotosJSON}}</script>
-<script src="../../assets/lightbox.js"></script>
+<script type="application/json" id="ul-photos">{{.Media.PhotosJSON}}</script>
+<script src="../../assets/lightbox.js` + assetsVersion + `"></script>
 </body>
 </html>
 `))
-
-type siteGalleryPhoto struct {
-	Full  string `json:"full"`
-	Thumb string `json:"thumb"`
-}
 
 // GenerateAlbum produces an album index.html for site mode.
 // It references shared assets via ../../assets/ instead of embedding CSS.
@@ -97,35 +89,8 @@ func GenerateAlbum(title, defaultTheme string, items []GalleryItem, opts Gallery
 	if defaultTheme == "" {
 		defaultTheme = "light"
 	}
-	total := len(items)
-	photos := make([]siteGalleryPhoto, 0, total)
-	figures := make([]galleryFigureData, 0, total)
-	for i, item := range items {
-		photos = append(photos, siteGalleryPhoto{Full: item.Filename, Thumb: item.ThumbFilename})
-		loading := "lazy"
-		if i < 2 {
-			loading = "eager"
-		}
-		alt := fmt.Sprintf("%s – Photo %d of %d", title, i+1, total)
-		figures = append(figures, galleryFigureData{
-			Index:   i,
-			Thumb:   item.ThumbFilename,
-			Full:    item.Filename,
-			Loading: loading,
-			Alt:     alt,
-		})
-	}
-	photosJSON, _ := json.Marshal(photos)
-
-	dateStr := opts.DateStr
-	description := fmt.Sprintf("A collection of %d photo", total)
-	if total != 1 {
-		description += "s"
-	}
-	if dateStr != "" {
-		description += ", " + dateStr
-	}
-	description += "."
+	m := buildGalleryMedia(title, items)
+	description := m.describe(opts.DateStr)
 
 	pageTitle := title
 	if opts.SiteTitle != "" {
@@ -137,7 +102,7 @@ func GenerateAlbum(title, defaultTheme string, items []GalleryItem, opts Gallery
 		"@type":         "ImageGallery",
 		"name":          title,
 		"description":   description,
-		"numberOfItems": total,
+		"numberOfItems": len(items),
 	}
 	if !opts.PublishedAt.IsZero() {
 		ldMap["datePublished"] = opts.PublishedAt.UTC().Format("2006-01-02")
@@ -159,10 +124,9 @@ func GenerateAlbum(title, defaultTheme string, items []GalleryItem, opts Gallery
 		PageTitle    string
 		DefaultTheme string
 		Description  string
-		PhotosJSON   template.JS
+		Media        galleryMedia
 		LDJSON       template.JS
 		ZipFilename  string
-		Figures      []galleryFigureData
 		SiteURL      string
 		AlbumURL     string
 		CoverURL     string
@@ -173,10 +137,9 @@ func GenerateAlbum(title, defaultTheme string, items []GalleryItem, opts Gallery
 		PageTitle:    pageTitle,
 		DefaultTheme: defaultTheme,
 		Description:  description,
-		PhotosJSON:   template.JS(photosJSON),
+		Media:        m,
 		LDJSON:       template.JS(ldJSON),
 		ZipFilename:  opts.ZipFilename,
-		Figures:      figures,
 		SiteURL:      opts.SiteURL,
 		AlbumURL:     albumURL,
 		CoverURL:     coverURL,

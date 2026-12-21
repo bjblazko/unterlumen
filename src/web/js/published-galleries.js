@@ -158,8 +158,8 @@ function galleryStateLine(row, ch, state, check) {
 
 function draftLine(ch) {
     return ch && !ch.galleryExport && !ch.siteExport
-        ? t('Never exported. Publishing puts the image files in this destination\'s folder, sized for it; posting them is up to you.')
-        : t('Never published. Publishing exports the photos, builds the page and — where an upload is set up — uploads it.');
+        ? t('Never exported. Publishing puts the files in this destination\'s folder, sized for it; posting them is up to you.')
+        : t('Never published. Publishing exports the photos and videos, builds the page and — where an upload is set up — uploads it.');
 }
 
 // Changes wait: photos still to export for a files destination, changes
@@ -167,8 +167,7 @@ function draftLine(ch) {
 function pendingLine(row, ch, day) {
     const n = row.pendingCount;
     if (isFilesDestination(ch)) {
-        return n === 1 ? t('Exported {day}. 1 more photo waits to be exported.', { day })
-            : t('Exported {day}. {n} more photos wait to be exported.', { day, n: formatCount(n) });
+        return t('Exported {day}. Waiting to be exported: {photos}.', { day, photos: photosAndVideosText(n, row.pendingVideoCount) });
     }
     return n === 1 ? t('Online since {day}. 1 change is not online yet.', { day })
         : t('Online since {day}. {n} changes are not online yet.', { day, n: formatCount(n) });
@@ -359,10 +358,10 @@ class GalleriesPane {
         const check = this._checks.get(row.rowKey);
         const action = galleryAction(row, check, channel);
         const sub = state.key === 'draft'
-            ? `${row.pendingCount} photo${row.pendingCount !== 1 ? 's' : ''} collected`
+            ? t('{photos} collected', { photos: photosAndVideosText(row.pendingCount, row.pendingVideoCount) })
             : state.key === 'pending'
                 ? `${row.photoCount} online · ${row.pendingCount} added since ${formatDay(row.publishedAt)}`
-                : `${row.photoCount} photo${row.photoCount !== 1 ? 's' : ''} · ${formatDay(row.publishedAt)}`;
+                : `${photosAndVideosText(row.photoCount, row.videoCount)} · ${formatDay(row.publishedAt)}`;
         return `
             <div class="gal-row" role="link" tabindex="0" data-rowkey="${escapeHtml(row.rowKey)}" data-postid="${escapeHtml(row.postID || '')}">
                 <span class="gal-row-main">
@@ -670,8 +669,7 @@ ${this._detailPanelHTML(row, ch, state, canEditVisibility)}
     _removalQuestionHTML(row, isDraft) {
         const question = !isDraft
             ? t('Unpublish "{row}"? This removes the built gallery from the local output. The photos stay in your libraries.', { row: escapeHtml(galleryTitle(row)) })
-            : row.pendingCount === 1 ? t('Discard this draft? The 1 collected photo stays in your library.')
-            : t('Discard this draft? The {n} collected photos stay in your library.', { n: formatCount(row.pendingCount) });
+            : t('Discard this draft? What it collected stays in your library: {photos}.', { photos: photosAndVideosText(row.pendingCount, row.pendingVideoCount) });
         const canDeleteRemote = !isDraft && row.channelHandler === 'rsync';
         return `
             <p class="gal-danger-question">${question}</p>
@@ -740,7 +738,7 @@ ${this._detailPanelHTML(row, ch, state, canEditVisibility)}
     }
 
     _pendingHTML(row, photos) {
-        const collected = countText(photos.length, 'photo');
+        const collected = photosAndVideosText(photos.length, photos.filter(p => p.video).length);
         return `
             <h2 class="gal-section-title">${galleryState(row, this._channelBySlug(row.channelSlug)).key === 'draft'
                 ? t('{photos} collected', { photos: collected })
@@ -749,7 +747,8 @@ ${this._detailPanelHTML(row, ch, state, canEditVisibility)}
                 ${photos.map(p => `
                     <div class="gal-pending-photo" data-lib="${escapeHtml(p.libraryID)}" data-photo="${escapeHtml(p.photoID)}">
                         <img src="/api/library/${encodeURIComponent(p.libraryID)}/thumb/${encodeURIComponent(p.photoID)}" alt="" loading="lazy">
-                        <button class="gal-pending-remove" title="${t('Leave this photo out')}">×</button>
+                        ${videoBadgeHTML(p)}
+                        <button class="gal-pending-remove" title="${p.video ? t('Leave this video out') : t('Leave this photo out')}">×</button>
                     </div>`).join('')}
             </div>`;
     }

@@ -12,6 +12,7 @@ import (
 	"huepattl.de/unterlumen/internal/channels"
 	"huepattl.de/unterlumen/internal/deploy"
 	lib "huepattl.de/unterlumen/internal/library"
+	"huepattl.de/unterlumen/internal/media"
 	"huepattl.de/unterlumen/internal/site"
 )
 
@@ -26,11 +27,13 @@ func registerGalleryPhotoRoutes(mux *http.ServeMux, mgr *lib.Manager, chStore *c
 	mux.HandleFunc("POST /api/channels/{slug}/galleries/{postID}/remove-photos", trackDestination(mgr, chStore, "Taking photos out of a gallery of", removeGalleryPhotos(mgr, chStore)))
 }
 
-// galleryPhoto is one photo of a gallery, named by its file in the gallery.
+// galleryPhoto is one photo or video of a gallery, named by its file in the gallery.
 type galleryPhoto struct {
-	File     string `json:"file"`
-	PhotoID  string `json:"photoID,omitempty"`
-	HasThumb bool   `json:"hasThumb"`
+	File     string  `json:"file"`
+	PhotoID  string  `json:"photoID,omitempty"`
+	HasThumb bool    `json:"hasThumb"`
+	Video    bool    `json:"video,omitempty"`
+	Duration float64 `json:"duration,omitempty"`
 }
 
 func listGalleryPhotos(chStore *channels.Store) http.HandlerFunc {
@@ -42,7 +45,7 @@ func listGalleryPhotos(chStore *channels.Store) http.HandlerFunc {
 		}
 		out := make([]galleryPhoto, 0, len(gs.Photos))
 		for _, p := range gs.Photos {
-			out = append(out, galleryPhoto{File: p.Filename, PhotoID: p.PhotoID, HasThumb: p.ThumbFilename != ""})
+			out = append(out, galleryPhoto{File: p.Filename, PhotoID: p.PhotoID, HasThumb: p.ThumbFilename != "", Video: media.IsVideo(p.Filename), Duration: p.Duration})
 		}
 		writeJSON(w, out)
 	}

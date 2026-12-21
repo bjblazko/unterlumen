@@ -138,7 +138,7 @@ func exportedFileName(dir string, ch *channels.Channel, pathHint string) string 
 	}
 	const stampLen = len("20060102T150405Z")
 	prefix := ch.Slug + "_"
-	suffix := "_" + strings.TrimSuffix(filepath.Base(pathHint), filepath.Ext(pathHint)) + exportExt(ch)
+	suffix := "_" + strings.TrimSuffix(filepath.Base(pathHint), filepath.Ext(pathHint)) + exportExtFor(ch, pathHint)
 	var found []string
 	for _, e := range entries {
 		name := e.Name()

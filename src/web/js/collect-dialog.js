@@ -37,11 +37,13 @@ async function collectPhotoGroups(groups, { slug, draftID, postID, title, unlist
 }
 
 class CollectDialog {
-    // count:    how many photos are being added (for the title).
+    // count:    how many photos and videos are being added (for the title),
+    // videos:   and how many of them are videos.
     // onCollect: async ({ slug, draftID, postID, title, unlisted, account })
     //            → the caller knows which photos and libraries are involved.
-    constructor({ count, onCollect }) {
+    constructor({ count, videos = 0, onCollect }) {
         this._count = count;
+        this._videos = videos;
         this._onCollect = onCollect;
         this._pick = null;    // { slug, draftID, postID, label } or null = new
         this._newMode = false;
@@ -49,7 +51,7 @@ class CollectDialog {
 
     async open() {
         this._dialog = new Dialog({
-            title: this._count === 1 ? t('Add 1 photo to a gallery') : t('Add {n} photos to a gallery', { n: formatCount(this._count) }),
+            title: t('Add {photos} to a gallery', { photos: photosAndVideosText(this._count, this._videos) }),
             size: 'md',
             className: 'collect-dialog',
             body: `
@@ -138,7 +140,7 @@ class CollectDialog {
                     data-label="${escapeHtml(galleryTitle(g))}"
                     data-search="${escapeHtml(search)}">
                 <span class="collect-item-title">${escapeHtml(galleryTitle(g))}</span>
-                <span class="collect-item-meta">${escapeHtml(ch?.name || g.channelName)} · ${escapeHtml(stateWords(state))} · ${countText(g.status === 'draft' ? g.pendingCount : g.photoCount, 'photo')}</span>
+                <span class="collect-item-meta">${escapeHtml(ch?.name || g.channelName)} · ${escapeHtml(stateWords(state))} · ${g.status === 'draft' ? photosAndVideosText(g.pendingCount, g.pendingVideoCount) : photosAndVideosText(g.photoCount, g.videoCount)}</span>
             </button>`;
     }
 

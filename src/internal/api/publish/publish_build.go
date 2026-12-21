@@ -2,17 +2,16 @@ package publish
 
 import (
 	"archive/zip"
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"image"
 	"io"
 	"io/fs"
 	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,13 +24,14 @@ import (
 // --- Build ---
 
 type buildResult struct {
-	PhotoID       string `json:"photoID"`
-	OutputPath    string `json:"outputPath,omitempty"`
-	Filename      string `json:"filename,omitempty"`
-	ThumbFilename string `json:"thumbFilename,omitempty"`
-	Width         int    `json:"width,omitempty"`
-	Height        int    `json:"height,omitempty"`
-	Error         string `json:"error,omitempty"`
+	PhotoID       string  `json:"photoID"`
+	OutputPath    string  `json:"outputPath,omitempty"`
+	Filename      string  `json:"filename,omitempty"`
+	ThumbFilename string  `json:"thumbFilename,omitempty"`
+	Width         int     `json:"width,omitempty"`
+	Height        int     `json:"height,omitempty"`
+	Duration      float64 `json:"duration,omitempty"` // a video's length in seconds
+	Error         string  `json:"error,omitempty"`
 }
 
 // buildDownload exports selected library photos with channel settings and delivers
@@ -166,17 +166,28 @@ func createGalleryZip(results []buildResult, outDir, zipName string) error {
 		if res.Error != "" || res.Filename == "" {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(outDir, res.Filename))
-		if err != nil {
-			continue
+		if err := addFileToZip(zw, outDir, res.Filename); err != nil {
+			return err
 		}
-		w, err := zw.Create(res.Filename)
-		if err != nil {
-			continue
-		}
-		w.Write(data) //nolint:errcheck
 	}
 	return nil
+}
+
+// addFileToZip streams one exported file into the ZIP; a video is too large
+// to be read whole, and like a photo compressed already. A file that is gone
+// is left out.
+func addFileToZip(zw *zip.Writer, dir, name string) error {
+	f, err := os.Open(filepath.Join(dir, name))
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	w, err := zw.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store, Modified: time.Now()})
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(w, f)
+	return err
 }
 
 var galleryThumbOpts = media.ExportOptions{
@@ -209,7 +220,72 @@ func freeExportName(dir, stem, ext string) string {
 	return name
 }
 
-// exportExt is the extension of a channel's exported files.
+// exportExtFor is the extension the file at pathHint gets when ch exports it:
+// a video's is always the same, whatever format the channel's photos have.
+func exportExtFor(ch *channels.Channel, pathHint string) string {
+	if media.IsVideo(pathHint) {
+		return media.PublishedVideoExt
+	}
+	return exportExt(ch)
+}
+
+// exportFile writes the photo or video at src to dst as ch publishes it.
+func exportFile(src, dst string, ch *channels.Channel) error {
+	if media.IsVideo(src) {
+		return media.PublishVideo(src, dst, ch.ExifMode)
+	}
+	data, err := media.ExportImage(src, ch.ExportOptions())
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(dst, data, 0o644)
+}
+
+// videoStillSide is the longer side of a video's still frame on the page: as
+// wide as a photo's thumbnail when it is upright, sharp enough when not.
+const videoStillSide = 1000
+
+// exportThumbName is the thumbnail's file of an exported file. A video's
+// keeps the video's extension before its own, so that a photo of the same
+// name keeps its thumbnail.
+func exportThumbName(outName string) string {
+	if media.IsVideo(outName) {
+		return "thumbs/" + outName + ".jpg"
+	}
+	return "thumbs/" + outName
+}
+
+// writeExportThumb writes the thumbnail of the original at src to dst.
+func writeExportThumb(src, dst string) error {
+	var data []byte
+	var err error
+	if media.IsVideo(src) {
+		data, err = media.VideoPoster(src, videoStillSide)
+	} else {
+		data, err = media.ExportImage(src, galleryThumbOpts)
+	}
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(dst, data, 0o644)
+}
+
+// exportedSize is the size of an exported file and, for a video, its length
+// in seconds; zeros when it cannot be read.
+func exportedSize(path string) (w, h int, duration float64) {
+	if !media.IsVideo(path) {
+		w, h = readImageDimensions(path)
+		return w, h, 0
+	}
+	meta, err := media.ExtractVideoMeta(path)
+	if err != nil {
+		return 0, 0, 0
+	}
+	duration, _ = strconv.ParseFloat(meta.Tags["Duration"], 64)
+	return meta.Width, meta.Height, duration
+}
+
+// exportExt is the extension of a channel's exported photos.
 func exportExt(ch *channels.Channel) string {
 	if ch.Format == "jpeg" {
 		return ".jpg"
@@ -217,7 +293,7 @@ func exportExt(ch *channels.Channel) string {
 	return "." + ch.Format
 }
 
-func buildOne(store *lib.Store, ch *channels.Channel, pub media.Publication, ts, outDir, thumbDir, photoID string, recordXMP bool) buildResult {
+func buildOne(store *lib.Store, ch *channels.Channel, pub media.Publication, ts, outDir string, withThumbs bool, photoID string, recordXMP bool) buildResult {
 	// A draft may name the photo by the ID its file had before it was
 	// changed in place; what is built is recorded under today's.
 	photoID = store.CurrentPhotoID(photoID)
@@ -231,16 +307,11 @@ func buildOne(store *lib.Store, ch *channels.Channel, pub media.Publication, ts,
 	if _, err := os.Stat(pathHint); errors.Is(err, fs.ErrNotExist) {
 		return buildResult{PhotoID: photoID, Error: filepath.Base(pathHint) + " is not in its folder any more; scan the library to find it again"}
 	}
-	exported, err := media.ExportImage(pathHint, ch.ExportOptions())
-	if err != nil {
-		return buildResult{PhotoID: photoID, Error: "export: " + err.Error()}
-	}
-
-	outName := freeExportName(outDir, ch.Slug+"_"+ts+"_"+strings.TrimSuffix(filepath.Base(pathHint), filepath.Ext(pathHint)), exportExt(ch))
+	outName := freeExportName(outDir, ch.Slug+"_"+ts+"_"+strings.TrimSuffix(filepath.Base(pathHint), filepath.Ext(pathHint)), exportExtFor(ch, pathHint))
 	outPath := filepath.Join(outDir, outName)
 
-	if err := os.WriteFile(outPath, exported, 0o644); err != nil {
-		return buildResult{PhotoID: photoID, Error: "write export: " + err.Error()}
+	if err := exportFile(pathHint, outPath, ch); err != nil {
+		return buildResult{PhotoID: photoID, Error: "export: " + err.Error()}
 	}
 	// Recorded only once the file is there: a photo marked first and then
 	// failing showed as in the gallery with no file to post.
@@ -252,17 +323,11 @@ func buildOne(store *lib.Store, ch *channels.Channel, pub media.Publication, ts,
 	}
 
 	res := buildResult{PhotoID: photoID, OutputPath: outPath, Filename: outName}
-	if cfg, _, err := image.DecodeConfig(bytes.NewReader(exported)); err == nil {
-		res.Width = cfg.Width
-		res.Height = cfg.Height
-	}
-
-	if thumbDir != "" {
-		if thumb, err := media.ExportImage(pathHint, galleryThumbOpts); err == nil {
-			thumbName := "thumbs/" + outName
-			if err := os.WriteFile(filepath.Join(thumbDir, outName), thumb, 0o644); err == nil {
-				res.ThumbFilename = thumbName
-			}
+	res.Width, res.Height, res.Duration = exportedSize(outPath)
+	if withThumbs {
+		thumbName := exportThumbName(outName)
+		if err := writeExportThumb(pathHint, filepath.Join(outDir, thumbName)); err == nil {
+			res.ThumbFilename = thumbName
 		}
 	}
 
@@ -308,10 +373,10 @@ func scanAlbumPhotos(albumDir string) []site.GalleryItem {
 			continue
 		}
 		ext := strings.ToLower(filepath.Ext(e.Name()))
-		if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".webp" {
+		if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".webp" && ext != media.PublishedVideoExt {
 			continue
 		}
-		thumbName := "thumbs/" + e.Name()
+		thumbName := exportThumbName(e.Name())
 		if _, statErr := os.Stat(filepath.Join(albumDir, thumbName)); statErr != nil {
 			thumbName = e.Name() // no thumb — fall back to full-res
 		}

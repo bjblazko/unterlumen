@@ -147,9 +147,9 @@ func getImageDims(srcPath string) (int, int) {
 	return cfg.Width, cfg.Height
 }
 
-// ErrVideoNotExported says a video was given to be exported or published:
-// videos are only listed and played (ADR-0058).
-var ErrVideoNotExported = errors.New("videos are not exported or published; download the original instead")
+// ErrVideoNotExported says a video was given to be exported as a picture;
+// a gallery's copy of a video is made by PublishVideo (ADR-0068).
+var ErrVideoNotExported = errors.New("a video is not exported as a picture; download the original or publish it in a gallery")
 
 // ExportImage converts an image file to the specified format with the given options.
 // This is the reusable core function — safe to call from any context.

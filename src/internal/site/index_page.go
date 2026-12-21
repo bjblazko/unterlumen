@@ -13,7 +13,7 @@ type siteAlbumData struct {
 	FolderName string // slug if set, else postID — used in URLs
 	Title      string
 	DateStr    string
-	PhotoCount int
+	Count      string // "8 photos · 2 videos"
 	CoverFile  string
 	Loading    string // "eager" for above-the-fold covers, "lazy" for the rest
 }
@@ -59,7 +59,7 @@ var siteTmpl = template.Must(template.New("site").Parse(`<!DOCTYPE html>
 {{range .Albums}}  <a class="album-card" href="albums/{{.FolderName}}/index.html">
     <img class="album-cover" src="albums/{{.FolderName}}/{{.CoverFile}}" alt="{{.Title}}" loading="{{.Loading}}">
     <div class="album-title">{{.Title}}</div>
-    <div class="album-meta">{{.DateStr}} &middot; {{.PhotoCount}} photo{{if ne .PhotoCount 1}}s{{end}}</div>
+    <div class="album-meta">{{.DateStr}} &middot; {{.Count}}</div>
   </a>
 {{end}}</main>
 
@@ -104,11 +104,12 @@ func GenerateIndex(siteTitle, defaultTheme, siteURL string, albums []Album, nav 
 		if i < 2 {
 			loading = "eager"
 		}
+		videos := CountVideos(a.Photos)
 		items[i] = siteAlbumData{
 			FolderName: AlbumFolderName(a),
 			Title:      a.Title,
 			DateStr:    DateRangeStr(a.PublishedAt, a.UpdatedAt),
-			PhotoCount: a.PhotoCount,
+			Count:      countPhotosAndVideos(a.PhotoCount-videos, videos, " · "),
 			CoverFile:  a.CoverFile,
 			Loading:    loading,
 		}

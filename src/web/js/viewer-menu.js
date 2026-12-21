@@ -19,8 +19,8 @@ class ViewerMenu {
         const key = this._viewer.currentPath;
         const ref = this._libraryRef(key);
         let items = ref ? this._libraryItems(ref) : this._folderItems(key);
-        // A video is played, never changed or published (ADR-0058).
-        if (isVideoName(key)) items = items.filter(i => !['collect', 'export', 'rename', 'location'].includes(i.id));
+        // A video is played and published, never changed (ADR-0058, ADR-0068).
+        if (isVideoName(key)) items = items.filter(i => !['export', 'rename', 'location'].includes(i.id));
         return [...this._viewItems(), 'separator', ...items];
     }
 
@@ -91,6 +91,7 @@ class ViewerMenu {
     _collect(ref) {
         new CollectDialog({
             count: 1,
+            videos: isVideoName(this._viewer.currentPath) ? 1 : 0,
             onCollect: (choice) => collectPhotoGroups([{ libID: ref.lib, photoIDs: [ref.id] }], choice),
         }).open();
     }

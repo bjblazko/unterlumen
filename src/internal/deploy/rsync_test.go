@@ -71,6 +71,7 @@ func TestRsyncArgsNoOptionalFields(t *testing.T) {
 	got := rsyncArgs(target, "/local/output")
 	want := []string{
 		"-az",
+		"--timeout=120",
 		"--exclude=site.json",
 		"--exclude=gallery.json",
 		"--exclude=drafts.json",
@@ -92,6 +93,7 @@ func TestRsyncArgsPortAndIdentity(t *testing.T) {
 	got := rsyncArgs(target, "/local/output")
 	want := []string{
 		"-az",
+		"--timeout=120",
 		"--exclude=site.json",
 		"--exclude=gallery.json",
 		"--exclude=drafts.json",

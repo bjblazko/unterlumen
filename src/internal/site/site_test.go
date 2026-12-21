@@ -163,7 +163,7 @@ func TestGenerateSiteGalleryNoInlineLightboxScript(t *testing.T) {
 	if strings.Contains(html, "function openLightbox") {
 		t.Error("album page still inlines lightbox JS instead of referencing assets/lightbox.js")
 	}
-	if !strings.Contains(html, `<script src="../../assets/lightbox.js"></script>`) {
+	if !strings.Contains(html, `<script src="../../assets/lightbox.js?v=`) {
 		t.Error("album page missing external lightbox.js script reference")
 	}
 	if !strings.Contains(html, `<script type="application/json" id="ul-photos">`) {

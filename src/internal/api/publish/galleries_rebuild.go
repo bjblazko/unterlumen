@@ -23,6 +23,7 @@ type galleryListItem struct {
 	PublishedAt time.Time `json:"publishedAt"`
 	UpdatedAt   time.Time `json:"updatedAt"` // zero-valued when never updated; omitempty does nothing on a time.Time
 	PhotoCount  int       `json:"photoCount"`
+	VideoCount  int       `json:"videoCount,omitempty"` // how many of PhotoCount are videos
 	// GeneratedAt / DeployedAt let the frontend tell "built, not uploaded"
 	// from "online" (ADR-0029). Zero means not recorded, not "never".
 	GeneratedAt time.Time `json:"generatedAt"`
@@ -59,6 +60,7 @@ func collectGalleryItems(ch *channels.Channel, chStore *channels.Store) ([]galle
 				PublishedAt: a.PublishedAt,
 				UpdatedAt:   a.UpdatedAt,
 				PhotoCount:  a.PhotoCount,
+				VideoCount:  site.CountVideos(a.Photos),
 				GeneratedAt: a.GeneratedAt,
 				DeployedAt:  a.DeployedAt,
 				FolderName:  site.AlbumFolderName(a),
@@ -88,6 +90,7 @@ func collectGalleryItems(ch *channels.Channel, chStore *channels.Store) ([]galle
 				PublishedAt: gs.PublishedAt,
 				UpdatedAt:   gs.UpdatedAt,
 				PhotoCount:  gs.PhotoCount,
+				VideoCount:  site.CountVideos(gs.Photos),
 				GeneratedAt: gs.GeneratedAt,
 				DeployedAt:  gs.DeployedAt,
 				FolderName:  e.Name(), // gallery-export mode: folder name == PostID, use the actual dir name on disk
@@ -342,15 +345,11 @@ func restoreMissingExports(photos []site.Photo, albumDir string, ch *channels.Ch
 		if srcErr != nil || srcPath == "" {
 			continue
 		}
-		if exported, exportErr := media.ExportImage(srcPath, ch.ExportOptions()); exportErr == nil {
-			os.WriteFile(photoPath, exported, 0o644) //nolint:errcheck
-		}
+		exportFile(srcPath, photoPath, ch) //nolint:errcheck // it stays missing, as before
 		if sp.ThumbFilename != "" {
 			thumbPath := filepath.Join(albumDir, sp.ThumbFilename)
 			if _, statErr := os.Stat(thumbPath); os.IsNotExist(statErr) {
-				if thumb, thumbErr := media.ExportImage(srcPath, galleryThumbOpts); thumbErr == nil {
-					os.WriteFile(thumbPath, thumb, 0o644) //nolint:errcheck
-				}
+				writeExportThumb(srcPath, thumbPath) //nolint:errcheck
 			}
 		}
 	}
@@ -460,13 +459,19 @@ func rebuildGalleries(chStore *channels.Store) http.HandlerFunc {
 func regenerateGalleryFolder(outDir string, gs *site.GalleryState) error {
 	items := make([]site.GalleryItem, 0, len(gs.Photos))
 	for _, sp := range gs.Photos {
-		w, h := readImageDimensions(filepath.Join(outDir, sp.Filename))
+		// A video's still frame has its proportions, which is what counts.
+		sized := sp.Filename
+		if media.IsVideo(sized) {
+			sized = sp.ThumbFilename
+		}
+		w, h := readImageDimensions(filepath.Join(outDir, sized))
 		items = append(items, site.GalleryItem{
 			PhotoID:       sp.PhotoID,
 			Filename:      sp.Filename,
 			ThumbFilename: sp.ThumbFilename,
 			Width:         w,
 			Height:        h,
+			Duration:      sp.Duration,
 		})
 	}
 

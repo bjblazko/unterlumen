@@ -14,7 +14,7 @@
 // takes one folder at a time. `videos`: the action also works on videos,
 // which are never changed (ADR-0058).
 const SELECTION_ACTIONS = {
-    collect: { label: t('Add to gallery…'), primary: true },
+    collect: { label: t('Add to gallery…'), primary: true, videos: true },
     export: { label: t('Export…') },
     download: { label: t('Download'), folders: true, videos: true },
     rename: { label: t('Rename…'), folders: true, oneFolder: true },

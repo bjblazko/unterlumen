@@ -54,11 +54,12 @@ class PublishDialog {
         if (draft === undefined) return;
         this._draft = draft;
         const pending = draft?.photos?.length ?? 0;
-        body.innerHTML = this._planHTML(pending, this._row.channelHandler === 'rsync');
+        const collected = photosAndVideosText(pending, (draft?.photos || []).filter(p => p.video).length);
+        body.innerHTML = this._planHTML(pending, collected, this._row.channelHandler === 'rsync');
         this._dialog.setActions([
             { label: t('Cancel'), id: 'pub-cancel', onClick: () => this.close() },
             {
-                label: pending > 0 ? t('Publish {photos}', { photos: countText(pending, 'photo') }) : t('Publish'),
+                label: pending > 0 ? t('Publish {photos}', { photos: collected }) : t('Publish'),
                 kind: 'primary',
                 id: 'pub-run',
                 onClick: () => this._run(),
@@ -88,16 +89,15 @@ class PublishDialog {
         return (valid || new Date()).toISOString().slice(0, 10);
     }
 
-    _planHTML(pending, willUpload) {
+    _planHTML(pending, collected, willUpload) {
         const steps = [
-            pending > 0 ? t('Export {photos}', { photos: countText(pending, 'photo') }) : t('Rebuild the exported photos'),
+            pending > 0 ? t('Export {photos}', { photos: collected }) : t('Rebuild the exported photos'),
             t('Build the pages'),
             willUpload ? t('Upload to {host}', { host: escapeHtml(this._uploadHost() || t('the configured host')) }) : null,
             this._row.url ? t('Check the link') : null,
         ].filter(Boolean);
         const waiting = pending === 0 ? t('Nothing is waiting. Publishing rebuilds this gallery as it is.')
-            : pending === 1 ? t('1 photo is waiting to go online.')
-            : t('{n} photos are waiting to go online.', { n: formatCount(pending) });
+            : t('Waiting to go online: {photos}.', { photos: collected });
         return `
             <p class="form-hint">${waiting}</p>
             <ol class="publish-plan">${steps.map(s => `<li>${s}</li>`).join('')}</ol>
@@ -129,7 +129,7 @@ class PublishDialog {
         this._result = result;
         const failed = (result.results || []).filter(r => r.Error || r.error);
         if (failed.length) {
-            this._setStep('export', 'failed', t('{photos} could not be exported', { photos: countText(failed.length, 'photo') }));
+            this._setStep('export', 'failed', t('{files} could not be exported', { files: countText(failed.length, 'file') }));
         }
         if (willUpload && !await this._upload()) return;
         if (this._row.url) await this._check();
@@ -167,7 +167,9 @@ class PublishDialog {
             const result = await ChannelAPI.generateStream(
                 this._row.channelSlug, this._row.draftID || '-', this._row.postID, { publishedAt },
                 (evt) => {
-                    if (evt.step === 'photo') {
+                    if (evt.step === 'photo' && evt.video) {
+                        this._setStep('export', 'doing', t('{done} of {total}, converting {video}', { done: formatCount(evt.done), total: formatCount(evt.total), video: evt.video }));
+                    } else if (evt.step === 'photo') {
                         this._setStep('export', 'doing', t('{done} of {total}', { done: formatCount(evt.done), total: formatCount(evt.total) }));
                     } else {
                         this._setStep('export', 'done');
@@ -272,7 +274,7 @@ class PublishDialog {
         const url = this._row.url;
         return `
             <p class="publish-summary">${escapeHtml(this._resultSummary())}</p>
-            ${failed.length ? `<div class="publish-failed"><p class="form-hint">${t('{photos} could not be exported and stayed in the gallery’s collected photos.', { photos: countText(failed.length, 'photo') })}</p></div>` : ''}
+            ${failed.length ? `<div class="publish-failed"><p class="form-hint">${t('{files} could not be exported and stayed collected for the gallery.', { files: countText(failed.length, 'file') })}</p></div>` : ''}
             <div class="publish-step-review">
                 <div class="build-destination">${escapeHtml(url || localPath)}</div>
                 <div class="publish-step-review-actions">

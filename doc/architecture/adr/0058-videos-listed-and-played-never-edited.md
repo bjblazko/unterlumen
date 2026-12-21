@@ -1,10 +1,11 @@
 # ADR-0058: Videos are listed and played, never edited
 
-*Last modified: 2026-10-30*
+*Last modified: 2026-12-21*
 
 ## Status
 
-Accepted.
+Accepted. Since [ADR-0068](0068-videos-in-galleries.md) videos can be added to
+galleries and published; point 7 stands for everything else.
 
 ## Context
 

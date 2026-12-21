@@ -16,6 +16,9 @@ import (
 type DraftPhoto struct {
 	LibraryID string `json:"libraryID"`
 	PhotoID   string `json:"photoID"`
+	// Video says it is a video: the ID alone does not tell, and the counts
+	// name photos and videos apart.
+	Video bool `json:"video,omitempty"`
 }
 
 // DraftTarget identifies where a draft's photos will land once generated:
@@ -125,14 +128,15 @@ func (s *DraftStore) AppendPhotos(slug, draftID string, photos []DraftPhoto) (*D
 // Without this, collecting the same selection twice exports every photo twice
 // into the same gallery.
 func dedupePhotos(existing, add []DraftPhoto) []DraftPhoto {
-	seen := make(map[DraftPhoto]struct{}, len(existing)+len(add))
+	seen := make(map[[2]string]struct{}, len(existing)+len(add))
 	out := make([]DraftPhoto, 0, len(existing)+len(add))
 	for _, src := range [][]DraftPhoto{existing, add} {
 		for _, p := range src {
-			if _, dup := seen[p]; dup {
+			id := [2]string{p.LibraryID, p.PhotoID}
+			if _, dup := seen[id]; dup {
 				continue
 			}
-			seen[p] = struct{}{}
+			seen[id] = struct{}{}
 			out = append(out, p)
 		}
 	}

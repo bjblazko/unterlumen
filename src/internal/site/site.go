@@ -25,11 +25,12 @@ func Dir(channelDir string) string {
 	return filepath.Join(channelDir, Subdir)
 }
 
-// Photo stores the filenames needed to regenerate an album page without re-exporting.
+// Photo is one file of an album, a photo or a video (its name tells). It stores the filenames needed to regenerate an album page without re-exporting.
 type Photo struct {
-	PhotoID       string `json:"photoID,omitempty"`
-	Filename      string `json:"filename"`
-	ThumbFilename string `json:"thumbFilename"`
+	PhotoID       string  `json:"photoID,omitempty"`
+	Filename      string  `json:"filename"`
+	ThumbFilename string  `json:"thumbFilename"`
+	Duration      float64 `json:"duration,omitempty"` // a video's length in seconds
 }
 
 // Album records metadata for one published album in the site statefile.

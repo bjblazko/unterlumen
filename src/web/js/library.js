@@ -508,12 +508,17 @@ class LibraryTab {
         const searchPane = active && active === this._resultsPane && active.selection.selected.size > 0 ? active : null;
         const lib = this.currentLibrary;
         const photoGroups = searchPane ? searchSelectionGroups(searchPane) : null;
-        const selectedPaths = searchPane ? [] : await this._selectedPhotoPaths();
+        let selectedPaths = searchPane ? [] : await this._selectedPhotoPaths();
         if (!selectedPaths) return;
+        // A folder stands for all in it, but videos that are hidden here are
+        // not published unseen.
+        if (!VideoPrefs.shown()) selectedPaths = selectedPaths.filter(p => !isVideoName(p));
+        const videos = (searchPane ? searchPane.getSelectedFiles() : selectedPaths).filter(isVideoName).length;
         const count = photoGroups ? photoGroups.reduce((n, g) => n + g.photoIDs.length, 0) : selectedPaths.length;
         if (count === 0) return;
         new CollectDialog({
             count,
+            videos,
             onCollect: async (choice) => {
                 let groups = photoGroups;
                 if (!groups) {

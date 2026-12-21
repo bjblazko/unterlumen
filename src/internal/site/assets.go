@@ -4,6 +4,11 @@ import (
 	"os"
 )
 
+// assetsVersion goes up when style.css or lightbox.js changes in a way a new
+// album page needs, so a visitor's browser does not pair the page with the
+// file it kept from before.
+const assetsVersion = "?v=2"
+
 // WriteAssets writes style.css, toggle.js, and lightbox.js into assetsDir,
 // overwriting if present. toggle.js is fully static — it reads the default
 // theme from data-default-theme on <html>. lightbox.js is also fully
@@ -30,7 +35,11 @@ func WriteAssets(assetsDir string) error {
 
 // siteCSS is the shared stylesheet for all site pages (root index + album pages).
 // Uses CSS custom properties so both themes are defined in one file.
-const siteCSS = `/* --- Theme variables --- */
+const siteCSS = siteBaseCSS + galleryVideoCSS + `
+.album-counts { margin-left: auto; padding-left: 1rem; white-space: nowrap; font-size: 0.85rem; }
+`
+
+const siteBaseCSS = `/* --- Theme variables --- */
 :root {
   --bg:         #f5f2ed;
   --text:       #2a2520;
@@ -377,53 +386,15 @@ const siteToggleJS = `(function () {
 // application/json <script id="ul-photos"> element instead of a template
 // variable — see WriteAssets for why this file has to be external and
 // content-identical across pages.
-const siteLightboxJS = `const photos = JSON.parse(document.getElementById('ul-photos').textContent);
-let cur = 0;
-
-function openLightbox(idx) {
-  cur = idx;
-  const lb = document.getElementById('lb');
-  document.getElementById('lb-img').src = photos[idx].full;
-  lb.classList.add('open');
-  document.body.style.overflow = 'hidden';
-  updateCounter();
-}
-
-function closeLightbox() {
-  document.getElementById('lb').classList.remove('open');
-  document.getElementById('lb-img').src = '';
-  document.body.style.overflow = '';
-}
-
-function prev() { openLightbox((cur - 1 + photos.length) % photos.length); }
-function next() { openLightbox((cur + 1) % photos.length); }
-
-function updateCounter() {
-  document.getElementById('lb-counter').textContent = (cur + 1) + ' / ' + photos.length;
-}
-
-document.getElementById('lb-close').addEventListener('click', closeLightbox);
-document.getElementById('lb-prev').addEventListener('click', prev);
-document.getElementById('lb-next').addEventListener('click', next);
-document.getElementById('lb').addEventListener('click', e => { if (e.target === e.currentTarget) closeLightbox(); });
-
-document.addEventListener('keydown', e => {
-  if (!document.getElementById('lb').classList.contains('open')) return;
-  if (e.key === 'ArrowLeft')  { e.preventDefault(); prev(); }
-  if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
-  if (e.key === 'Escape')     { e.preventDefault(); closeLightbox(); }
-});
-
-document.querySelectorAll('#gallery figure').forEach(fig => {
-  fig.addEventListener('click', () => openLightbox(parseInt(fig.dataset.index, 10)));
-});
-
+const siteLightboxJS = lightboxJS + `
 let swipeStartX = 0, swipeStartY = 0;
 document.getElementById('lb').addEventListener('touchstart', e => {
   swipeStartX = e.changedTouches[0].clientX;
   swipeStartY = e.changedTouches[0].clientY;
 }, { passive: true });
 document.getElementById('lb').addEventListener('touchend', e => {
+  // A finger on the player winds the video.
+  if (e.target.id === 'lb-video') return;
   const dx = swipeStartX - e.changedTouches[0].clientX;
   const dy = swipeStartY - e.changedTouches[0].clientY;
   if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
