@@ -7155,6 +7155,14 @@ body.slideshow-active .shell.sidebar-collapsed { grid-template-columns: minmax(0
     padding-bottom: 0;
 }
 
+/* What to delete that is also in a published gallery. */
+.wastebin-galleries { flex-basis: 100%; font-size: var(--text-sm); }
+.wastebin-galleries p, .wastebin-galleries ul { margin: 0; }
+.wastebin-galleries ul { list-style: none; padding: var(--space-1) 0 0; }
+.wastebin-gallery-count { font-family: var(--font-mono); color: var(--fg-2); }
+.wastebin-delete-error { flex-basis: 100%; font-size: var(--text-sm); color: var(--warning-ink); }
+.wastebin-delete-error:empty { display: none; }
+
 .wastebin-empty-box {
     display: flex;
     flex-direction: column;

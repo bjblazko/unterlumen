@@ -74,7 +74,7 @@ func Handle(mux *http.ServeMux, mgr *lib.Manager, imgCache *media.ImageCache, ro
 	mux.HandleFunc("GET /api/library/{id}/photo/{photoID}/meta", getMeta(mgr))
 	mux.HandleFunc("PUT /api/library/{id}/photo/{photoID}/meta", upsertMeta(mgr))
 	mux.HandleFunc("DELETE /api/library/{id}/photo/{photoID}/meta", deleteMeta(mgr, chStore, draftStore))
-	publish.Handle(mux, mgr, chStore, draftStore)
+	publish.Handle(mux, mgr, chStore, draftStore, root)
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

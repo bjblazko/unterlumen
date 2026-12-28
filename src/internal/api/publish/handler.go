@@ -10,7 +10,7 @@ import (
 
 // Handle registers publishing: drafts, generating galleries
 // and sites, rebuilding them and managing published galleries.
-func Handle(mux *http.ServeMux, mgr *lib.Manager, chStore *channels.Store, draftStore *channels.DraftStore) {
+func Handle(mux *http.ServeMux, mgr *lib.Manager, chStore *channels.Store, draftStore *channels.DraftStore, root string) {
 	mux.HandleFunc("POST /api/channels/{slug}/drafts/{draftID}/generate", generateDraft(mgr, chStore, draftStore))
 	mux.HandleFunc("POST /api/library/{id}/build-download", buildDownload(mgr, chStore))
 	mux.HandleFunc("POST /api/channels/{slug}/rebuild-site", trackDestination(mgr, chStore, "Rebuilding the site of", rebuildSite(chStore, mgr)))
@@ -21,6 +21,7 @@ func Handle(mux *http.ServeMux, mgr *lib.Manager, chStore *channels.Store, draft
 	mux.HandleFunc("DELETE /api/channels/{slug}/galleries/{postID}", trackDestination(mgr, chStore, "Unpublishing a gallery of", deleteGallery(chStore, mgr)))
 	mux.HandleFunc("GET /api/channels/galleries", listAllGalleries(mgr, chStore, draftStore))
 	mux.HandleFunc("POST /api/channels/galleries/reachability", checkGalleryReachability())
+	mux.HandleFunc("POST /api/channels/galleries/holding", galleriesHolding(mgr, chStore, root))
 	registerDraftRoutes(mux, mgr, chStore, draftStore)
 	registerMoveRoutes(mux, mgr, chStore, draftStore)
 	registerGalleryPhotoRoutes(mux, mgr, chStore)

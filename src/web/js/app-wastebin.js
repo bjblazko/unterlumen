@@ -157,6 +157,63 @@ class Wastebin {
         });
     }
 
+    // Deleting from disk confirms in place, naming the count, rather than
+    // through a browser confirm() box. Photos that are in a published gallery
+    // are asked about: the gallery has its own copies, which stay online.
+    async _askDelete(containerEl, onRefresh, paths, button) {
+        const restore = Activity.button(button, t('Checking galleries…'));
+        let galleries = [];
+        let unchecked = '';
+        try {
+            galleries = await GalleryPhotosAPI.holding(goingPayload([...paths].map(p => [p, this._items.get(p)])));
+        } catch (err) {
+            unchecked = t('Whether they are in a published gallery could not be checked: {err}', { err: err.message });
+        }
+        restore();
+        const actionsEl = containerEl.querySelector('#wb-actions');
+        if (!button.isConnected || !actionsEl) return; // something else is shown by now
+
+        const dirCount = [...paths].filter(p => this._items.get(p)?.type === 'dir').length;
+        const what = describeDeletion(paths.size, dirCount);
+        const one = galleries.length === 1;
+        const choices = galleries.length
+            ? `<button class="btn btn-sm btn-danger" id="wb-delete-confirm">${one ? t('Delete, leave in the gallery') : t('Delete, leave in the galleries')}</button>
+               <button class="btn btn-sm btn-danger" id="wb-delete-everywhere">${one ? t('Delete and take out of the gallery') : t('Delete and take out of the galleries')}</button>`
+            : `<button class="btn btn-sm btn-danger" id="wb-delete-confirm">${t('Delete {what}', { what })}</button>`;
+        actionsEl.innerHTML = `
+            <span class="wastebin-question">${t('Delete {what} from disk?', { what })}${dirCount ? ' ' + t('A folder goes with everything inside it.') : ''} ${t('This can’t be undone: Unterlumen keeps no copy, and only a backup restores what is deleted.')}</span>
+            ${galleriesQuestionHTML(galleries)}
+            <span class="wastebin-delete-error" role="status">${escapeHtml(unchecked)}</span>
+            <button class="btn btn-sm" id="wb-delete-cancel">${t('Cancel')}</button>
+            ${choices}`;
+
+        const afterDelete = () => {
+            this.selected.clear();
+            this.render(containerEl, onRefresh);
+        };
+        actionsEl.querySelector('#wb-delete-cancel').addEventListener('click', () => this.render(containerEl, onRefresh));
+        actionsEl.querySelector('#wb-delete-confirm').addEventListener('click', () => this.permanentlyDelete(paths, onRefresh, afterDelete));
+        actionsEl.querySelector('#wb-delete-everywhere')?.addEventListener('click', (e) =>
+            this._deleteEverywhere(actionsEl, e.currentTarget, galleries, () => this.permanentlyDelete(paths, onRefresh, afterDelete)));
+    }
+
+    // Out of the galleries first: their records in the sidecars can only be
+    // cleared while the photos are there. When that fails, nothing is deleted.
+    async _deleteEverywhere(actionsEl, button, galleries, deletePhotos) {
+        const others = [...actionsEl.querySelectorAll('button')].filter(b => b !== button);
+        others.forEach(b => { b.disabled = true; });
+        const restore = Activity.button(button, t('Taking out…'));
+        try {
+            await takeOutOfGalleries(galleries);
+        } catch (err) {
+            restore();
+            others.forEach(b => { b.disabled = false; });
+            actionsEl.querySelector('.wastebin-delete-error').textContent = `${t('Nothing was deleted from disk.')} ${err.message}`;
+            return;
+        }
+        await deletePhotos();
+    }
+
     _updateBadge() {
         const countEl = document.getElementById('wastebin-count');
         if (!countEl) return;
@@ -204,7 +261,7 @@ class Wastebin {
             ${(this._lastFailures && this._lastFailures.length) ? `
             <div class="wastebin-failures">
                 <strong>${this._lastFailures.length === 1 ? t('1 file could not be deleted') : t('{n} files could not be deleted', { n: formatCount(this._lastFailures.length) })}</strong>
-                <ul>${this._lastFailures.map(f => `<li>${f}</li>`).join('')}</ul>
+                <ul>${this._lastFailures.map(f => `<li>${escapeHtml(f)}</li>`).join('')}</ul>
             </div>` : ''}
             ${this._emptiedHTML()}`;
         const actions = '';
@@ -248,26 +305,9 @@ class Wastebin {
             this.render(containerEl, onRefresh);
         });
 
-        // Deleting from disk confirms in place, naming the count, rather than
-        // through a browser confirm() box.
-        containerEl.querySelector('#wb-delete').addEventListener('click', () => {
+        containerEl.querySelector('#wb-delete').addEventListener('click', (e) => {
             const paths = this.selected.size > 0 ? new Set(this.selected) : new Set(items.map(([path]) => path));
-            const count = paths.size;
-            const dirCount = [...paths].filter(p => this._items.get(p)?.type === 'dir').length;
-            const what = describeDeletion(count, dirCount);
-            const actionsEl = containerEl.querySelector('#wb-actions');
-            actionsEl.innerHTML = `
-                <span class="wastebin-question">${t('Delete {what} from disk?', { what })}${dirCount ? ' ' + t('A folder goes with everything inside it.') : ''} ${t('This can’t be undone: Unterlumen keeps no copy, and only a backup restores what is deleted.')}</span>
-                <button class="btn btn-sm" id="wb-delete-cancel">${t('Cancel')}</button>
-                <button class="btn btn-sm btn-danger" id="wb-delete-confirm">${t('Delete {what}', { what })}</button>`;
-            actionsEl.querySelector('#wb-delete-cancel').addEventListener('click', () => this.render(containerEl, onRefresh));
-            actionsEl.querySelector('#wb-delete-confirm').addEventListener('click', async () => {
-                const afterDelete = () => {
-                    this.selected.clear();
-                    this.render(containerEl, onRefresh);
-                };
-                await this.permanentlyDelete(paths, onRefresh, afterDelete);
-            });
+            this._askDelete(containerEl, onRefresh, paths, e.currentTarget);
         });
 
         containerEl.querySelectorAll('[data-type="image"]').forEach(el => {
@@ -300,6 +340,27 @@ class Wastebin {
     }
 }
 
+
+// goingPayload names the marked entries for the server the way each is deleted
+// (_deleteOne): by library and ID, by absolute path, or by path in Folders.
+function goingPayload(entries) {
+    const going = { photos: [], paths: [], files: [] };
+    for (const [path, item] of entries) {
+        if (item?.byPath) going.paths.push(path);
+        else if (item?.libID && item?.photoID) going.photos.push({ libID: item.libID, photoID: item.photoID });
+        else if (!(item && 'diskPath' in item && item.diskPath === null)) going.files.push(item?.diskPath ?? path);
+    }
+    return going;
+}
+
+function galleriesQuestionHTML(galleries) {
+    if (!galleries.length) return '';
+    const rows = galleries.map(g => `<li>${escapeHtml(galleryTitle(g))} <span class="wastebin-gallery-count">${countText(g.files.length, 'photo')}</span></li>`).join('');
+    return `<div class="wastebin-galleries">
+        <p>${galleries.length === 1 ? t('In a published gallery, which has its own copies and keeps them unless you take them out:') : t('In published galleries, which have their own copies and keep them unless you take them out:')}</p>
+        <ul>${rows}</ul>
+    </div>`;
+}
 
 // markedCount says what is marked, as counts: photos, and folders when
 // there are any.

@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.28.2] - 2026-12-28
+
+### Added
+- **Deleting a photo asks about the galleries it is in.** A published gallery or website album has its own copies, so a photo deleted from the library stayed online without a word. *Marked for deletion* now names the galleries and offers to delete it and leave it there, or to take it out of them too: off the page and the download, on the upload host as well. If that fails, nothing is deleted. A photo with another copy in a library is not asked about.
+
+### Fixed
+- **The list of files that could not be deleted shows their names as text**, also when a name contains HTML.
+
 ## [0.28.1] - 2026-12-28
 
 ### Changed

@@ -18,8 +18,8 @@ import (
 
 // The photos of a share-link gallery, as the gallery has them: its own
 // copies, which stay when an original is deleted. Taking one out of the
-// gallery is the only way it leaves: deleting the original, or publishing
-// again, keeps the gallery as it is (feature doc 2026-12-07).
+// gallery is the only way it leaves; deleting an original asks whether to
+// (galleriesHolding).
 
 func registerGalleryPhotoRoutes(mux *http.ServeMux, mgr *lib.Manager, chStore *channels.Store) {
 	mux.HandleFunc("GET /api/channels/{slug}/galleries/{postID}/photos", listGalleryPhotos(chStore))
@@ -82,39 +82,85 @@ func removeGalleryPhotos(mgr *lib.Manager, chStore *channels.Store) http.Handler
 			return
 		}
 		slug, postID := r.PathValue("slug"), r.PathValue("postID")
-		ch, gs, status, err := shareLinkGallery(chStore, slug, postID)
+		if chStore == nil {
+			http.Error(w, "channel store not available", http.StatusServiceUnavailable)
+			return
+		}
+		ch, err := chStore.Get(slug)
+		if err != nil {
+			http.Error(w, "destination not found: "+slug, http.StatusNotFound)
+			return
+		}
+		takeOut := takeOutOfShareLink
+		if ch.SiteExport {
+			takeOut = takeOutOfAlbum
+		}
+		out, status, err := takeOut(chStore, mgr, ch, postID, body.Files)
 		if err != nil {
 			http.Error(w, err.Error(), status)
 			return
 		}
-		dir := filepath.Join(chStore.OutputDir(slug), postID)
-		removed, err := takeOutOfGallery(dir, gs, body.Files)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
 		result := map[string]any{
-			"removed":            len(removed),
-			"left":               len(gs.Photos),
-			"sidecarsNotCleared": forgetAlbumInPhotos(mgr, slug, postID, removed),
+			"removed":            len(out.removed),
+			"left":               out.left,
+			"sidecarsNotCleared": out.sidecarsNotCleared,
 		}
-		if ch.Handler == "rsync" {
-			deleteRemoteFiles(ch, postID, removed, result)
+		switch {
+		case ch.Handler != "rsync":
+		case ch.SiteExport && out.left == 0: // the album went with its last photo
+			deleteRemoteCopy(ch, out.remoteFolder, result)
+		default:
+			deleteRemoteFiles(ch, out.remoteFolder, out.removed, result)
 		}
 		writeJSON(w, result)
 	}
+}
+
+func takeOutOfShareLink(chStore *channels.Store, mgr *lib.Manager, ch *channels.Channel, postID string, files []string) (takenOut, int, error) {
+	_, gs, status, err := shareLinkGallery(chStore, ch.Slug, postID)
+	if err != nil {
+		return takenOut{}, status, err
+	}
+	removed, err := takeOutOfGallery(filepath.Join(chStore.OutputDir(ch.Slug), postID), gs, files)
+	if err != nil {
+		return takenOut{}, http.StatusBadRequest, err
+	}
+	return takenOut{
+		removed: removed, left: len(gs.Photos), remoteFolder: postID,
+		sidecarsNotCleared: forgetAlbumInPhotos(mgr, ch.Slug, postID, removed),
+	}, 0, nil
 }
 
 // takeOutOfGallery takes the named photos out of the gallery: out of its
 // state, its folder, its download and its page. It returns them, and
 // refuses when a name is not one of the gallery's.
 func takeOutOfGallery(dir string, gs *site.GalleryState, files []string) ([]site.Photo, error) {
+	kept, removed, err := splitPhotos(gs.Photos, files)
+	if err != nil {
+		return nil, err
+	}
+	gs.Photos, gs.PhotoCount = kept, len(kept)
+	gs.GeneratedAt = time.Now().UTC() // the page changed here; online only after the upload
+	if err := site.SaveGalleryState(filepath.Join(dir, "gallery.json"), gs); err != nil {
+		return nil, err
+	}
+	deletePhotoFiles(dir, removed)
+	if gs.HasZip {
+		if err := createGalleryZip(zipEntries(kept), dir, "photos.zip"); err != nil {
+			return nil, err
+		}
+	}
+	return removed, regenerateGalleryFolder(dir, gs)
+}
+
+// splitPhotos parts a gallery's photos into those that stay and the named ones,
+// and refuses when a name is not one of the gallery's.
+func splitPhotos(photos []site.Photo, files []string) (kept, removed []site.Photo, err error) {
 	going := make(map[string]bool, len(files))
 	for _, f := range files {
 		going[f] = true
 	}
-	var kept, removed []site.Photo
-	for _, p := range gs.Photos {
+	for _, p := range photos {
 		if going[p.Filename] {
 			removed = append(removed, p)
 		} else {
@@ -122,32 +168,27 @@ func takeOutOfGallery(dir string, gs *site.GalleryState, files []string) ([]site
 		}
 	}
 	if len(removed) != len(going) {
-		return nil, errors.New("not every photo named is in this gallery; open it again")
+		return nil, nil, errors.New("not every photo named is in this gallery; open it again")
 	}
-	// The names come from gallery.json, a file: only a name inside the
-	// gallery's folder is deleted, here and on the host.
+	// The names come from a file: only a name inside the gallery's folder is
+	// deleted, here and on the host.
 	for _, p := range removed {
 		if !galleryFileName(p.Filename) || (p.ThumbFilename != "" && !galleryFileName(p.ThumbFilename)) {
-			return nil, errors.New("this gallery names a file outside its folder; it was left as it is")
+			return nil, nil, errors.New("this gallery names a file outside its folder; it was left as it is")
 		}
 	}
-	gs.Photos, gs.PhotoCount = kept, len(kept)
-	gs.GeneratedAt = time.Now().UTC() // the page changed here; online only after the upload
-	if err := site.SaveGalleryState(filepath.Join(dir, "gallery.json"), gs); err != nil {
-		return nil, err
-	}
-	for _, p := range removed {
-		os.Remove(filepath.Join(dir, p.Filename)) //nolint:errcheck // gone already is fine
+	return kept, removed, nil
+}
+
+// deletePhotoFiles deletes the photos' copies and thumbnails from a gallery's
+// folder; one that is gone already is fine.
+func deletePhotoFiles(dir string, photos []site.Photo) {
+	for _, p := range photos {
+		os.Remove(filepath.Join(dir, p.Filename)) //nolint:errcheck
 		if p.ThumbFilename != "" {
 			os.Remove(filepath.Join(dir, p.ThumbFilename)) //nolint:errcheck
 		}
 	}
-	if gs.HasZip {
-		if err := createGalleryZip(zipEntries(kept), dir, "photos.zip"); err != nil {
-			return nil, err
-		}
-	}
-	return removed, regenerateGalleryFolder(dir, gs)
 }
 
 // galleryFileName says name is a file of the gallery: a plain name, or one
@@ -170,7 +211,7 @@ func zipEntries(photos []site.Photo) []buildResult {
 // deleteRemoteFiles deletes the photos' files from the upload host, one by
 // one under the gallery's folder: the upload never deletes there, since
 // several destinations may share the host's folder.
-func deleteRemoteFiles(ch *channels.Channel, postID string, removed []site.Photo, result map[string]any) {
+func deleteRemoteFiles(ch *channels.Channel, folder string, removed []site.Photo, result map[string]any) {
 	target, err := deploy.TargetFromConfig(ch.HandlerConfig)
 	if err != nil {
 		result["remoteDeleteError"] = err.Error()
@@ -181,7 +222,7 @@ func deleteRemoteFiles(ch *channels.Channel, postID string, removed []site.Photo
 			if f == "" {
 				continue
 			}
-			if out, err := deploy.DeleteRemote(target, postID+"/"+f); err != nil {
+			if out, err := deploy.DeleteRemote(target, folder+"/"+f); err != nil {
 				result["remoteDeleteError"] = err.Error() + "\n" + out
 				return
 			}

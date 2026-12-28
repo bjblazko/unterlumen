@@ -1,7 +1,7 @@
 // gallery-photos.js — the photos and videos a published share-link gallery holds, on
 // its page in Galleries, and taking some of them out. The gallery is built
 // from its own copies, so deleting an original or publishing again keeps a
-// photo in it; this is how one leaves: out of the page and the download,
+// photo in it (Marked for deletion asks); this is how one leaves: out of the page and the download,
 // its copies deleted here and on the upload host.
 
 const GalleryPhotosAPI = {
@@ -25,7 +25,31 @@ const GalleryPhotosAPI = {
         if (!r.ok) throw new Error(serverText(await r.text()));
         return r.json();
     },
+    // The galleries that hold what is about to be deleted for good.
+    async holding(going) {
+        const r = await fetch('/api/channels/galleries/holding', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(going),
+        });
+        if (!r.ok) throw new Error(serverText(await r.text()));
+        return r.json();
+    },
 };
+
+// takeOutOfGalleries takes files out of galleries ({ channelSlug,
+// channelHandler, postID, files }) and uploads each changed destination once,
+// as Publish does, where an upload is set up. It throws at the first that fails.
+async function takeOutOfGalleries(galleries) {
+    for (const g of galleries) {
+        const result = await GalleryPhotosAPI.remove(g, g.files);
+        if (result.remoteDeleteError) throw new Error(t('Taken out here, but not all of it on the host: {err}', { err: serverText(result.remoteDeleteError) }));
+    }
+    for (const slug of new Set(galleries.filter(g => g.channelHandler === 'rsync').map(g => g.channelSlug))) {
+        const up = await ChannelAPI.deploy(slug);
+        if (up && up.ok === false) throw new Error(t('Taken out, but the page was not uploaded: {err}', { err: serverText(up.error || '') }));
+    }
+}
 
 class GalleryPhotos {
     // pane: the Galleries place, whose gallery page is open.
@@ -95,13 +119,7 @@ class GalleryPhotos {
         const note = this._el.querySelector('.gal-photos-note');
         const restore = Activity.button(this._el.querySelector('#gal-photos-remove'), t('Taking out…'));
         try {
-            const result = await GalleryPhotosAPI.remove(this._row, [...this._chosen]);
-            if (result.remoteDeleteError) throw new Error(t('Taken out here, but not all of it on the host: {err}', { err: serverText(result.remoteDeleteError) }));
-            // The page changed: upload it as Publish does, where an upload is set up.
-            if (this._row.channelHandler === 'rsync') {
-                const up = await ChannelAPI.deploy(this._row.channelSlug);
-                if (up && up.ok === false) throw new Error(t('Taken out, but the page was not uploaded: {err}', { err: serverText(up.error || '') }));
-            }
+            await takeOutOfGalleries([{ ...this._row, files: [...this._chosen] }]);
             this._pane._checks.delete(this._row.rowKey);
             this._pane.openGallery(this._row.channelSlug, this._row.postID);
         } catch (err) {
