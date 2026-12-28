@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.28.1] - 2026-12-28
+
 ### Changed
 - **Published galleries read like a comic**: row by row from left to right, the oldest photo first, on share-link galleries and website albums. Before, the photos ran down the left column first, in the order they were collected. The two photos of a row are equally high and neither is cropped; a photo added later goes where its date puts it, one without a date comes last. Galleries published before change when they are built again.
 
