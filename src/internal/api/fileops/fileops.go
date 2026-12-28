@@ -14,6 +14,7 @@ import (
 	"huepattl.de/unterlumen/internal/library"
 	"huepattl.de/unterlumen/internal/media"
 	"huepattl.de/unterlumen/internal/pathguard"
+	"huepattl.de/unterlumen/internal/spelling"
 )
 
 type fileOpRequest struct {
@@ -532,6 +533,8 @@ func copyDir(src, dst string) error {
 	if _, err := os.Stat(dst); err == nil {
 		return fmt.Errorf("destination already exists")
 	}
+	// A folder just made may be listed by another spelling than it was given.
+	speller := spelling.New(filepath.Dir(dst))
 	return filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -540,7 +543,7 @@ func copyDir(src, dst string) error {
 		if err != nil {
 			return err
 		}
-		target := filepath.Join(dst, rel)
+		target := speller.AsListed(filepath.Join(dst, rel))
 		if d.IsDir() {
 			return os.MkdirAll(target, 0755)
 		}

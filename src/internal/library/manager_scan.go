@@ -87,7 +87,7 @@ func (m *Manager) IndexMovedFiles(id string, moved [][2]string) bool {
 	}
 	idx := NewIndexer(store, m.LibDir(id), libInfo.SourcePath)
 	for _, pair := range moved {
-		to := idx.speller.asListed(pair[1])
+		to := idx.speller.AsListed(pair[1])
 		_ = store.MovePathCache(pair[0], to)
 		_ = idx.indexFile(to)
 	}

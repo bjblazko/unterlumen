@@ -1,81 +1,14 @@
 package library
 
 import (
-	"os"
 	"path/filepath"
-	"strings"
 
 	unicodenorm "golang.org/x/text/unicode/norm"
+
+	"huepattl.de/unterlumen/internal/spelling"
 )
 
-// A letter like ö has two spellings in Unicode: one code point, or o and a
-// mark. A Mac lists a file by one of them, on a share not always by the one
-// it was created with, and opens it by the other only sometimes: a share's
-// folder found so once was "not there" minutes later. The index also compares
-// paths byte by byte, so a folder known by both was two folders. It knows a
-// file by the spelling the disk lists, which is what a walk finds; the names
-// are compared as text, never by asking the disk for the other spelling.
-
-// speller finds how the disk lists the names below root. It remembers the
-// folders it looked up and is not for concurrent use.
-type speller struct {
-	root    string
-	folders map[string]string
-}
-
-func newSpeller(root string) *speller { return &speller{root: root, folders: map[string]string{}} }
-
-// asListed is path as the disk lists it; path itself when it lies outside
-// the root or is not there. Names in ASCII have one spelling and cost nothing.
-func (sp *speller) asListed(path string) string {
-	rel, ok := strings.CutPrefix(path, sp.root+string(filepath.Separator))
-	if !ok || isASCII(rel) {
-		return path
-	}
-	if known, ok := sp.folders[path]; ok {
-		return known
-	}
-	parent := sp.root
-	if dir := filepath.Dir(path); dir != sp.root {
-		parent = sp.asListed(dir)
-		sp.folders[dir] = parent
-	}
-	return filepath.Join(parent, nameAsListed(parent, filepath.Base(path)))
-}
-
-func nameAsListed(dir, name string) string {
-	if isASCII(name) {
-		return name
-	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return name
-	}
-	for _, e := range entries {
-		if e.Name() == name {
-			return name
-		}
-	}
-	want := unicodenorm.NFC.String(name)
-	for _, e := range entries {
-		if unicodenorm.NFC.String(e.Name()) == want {
-			return e.Name()
-		}
-	}
-	return name
-}
-
-func isASCII(s string) bool {
-	for i := 0; i < len(s); i++ {
-		if s[i] >= 0x80 {
-			return false
-		}
-	}
-	return true
-}
-
-// AsListed is path, inside the library's folder root, as the disk lists it.
-func AsListed(root, path string) string { return newSpeller(root).asListed(path) }
+// The index knows a file by the spelling the disk lists (package spelling).
 
 // respell brings the photos known by another spelling of a path that a walk
 // just found, listed in files, to the walk's. Nothing is read again, and what
@@ -84,7 +17,7 @@ func (idx *Indexer) respell(files []string) {
 	listed := map[string]string{} // each path a walk found, by its spelling in one code point
 	exact := fileSet(files)
 	for _, f := range files {
-		if !isASCII(f) {
+		if !spelling.IsASCII(f) {
 			listed[unicodenorm.NFC.String(f)] = f
 		}
 	}
@@ -99,7 +32,7 @@ func (idx *Indexer) respell(files []string) {
 		to := listed[unicodenorm.NFC.String(p)]
 		// Asked last, since it reads folders: where a disk tells the two
 		// spellings apart, both may be there.
-		if exact[p] || to == "" || idx.speller.asListed(p) != to {
+		if exact[p] || to == "" || idx.speller.AsListed(p) != to {
 			continue
 		}
 		if idx.store.respellPath(p, to) == nil {

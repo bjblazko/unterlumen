@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"huepattl.de/unterlumen/internal/spelling"
 )
 
 // One name in the two spellings of its ö: one letter, and o with a mark.
@@ -95,7 +97,7 @@ func TestASpellingIsFoundWithoutAskingForIt(t *testing.T) {
 	}
 	file := writeListed(t, filepath.Join(root, withMark, "a.jpg"))
 	other := filepath.Join(root, oneLetter, "a.jpg")
-	if got := AsListed(root, other); got != file {
+	if got := spelling.AsListed(root, other); got != file {
 		t.Errorf("listed as %q, want %q", got, file)
 	}
 	idx, store := newTestIndexer(t, root)

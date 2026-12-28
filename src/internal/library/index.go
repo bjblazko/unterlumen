@@ -19,6 +19,7 @@ import (
 
 	"huepattl.de/unterlumen/internal/media"
 	"huepattl.de/unterlumen/internal/metadata"
+	"huepattl.de/unterlumen/internal/spelling"
 )
 
 // Progress reports the state of an ongoing index operation.
@@ -39,7 +40,7 @@ type Indexer struct {
 	store      *Store
 	libDir     string
 	sourcePath string
-	speller    *speller // how the disk lists the names below sourcePath
+	speller    *spelling.Speller // how the disk lists the names below sourcePath
 	newPhotos  int
 	// notesReplace caches Store.NotesInSidecars for the indexer's run.
 	notesReplace *bool
@@ -53,14 +54,14 @@ type Indexer struct {
 
 // NewIndexer creates an Indexer for the given store and source path.
 func NewIndexer(store *Store, libDir, sourcePath string) *Indexer {
-	return &Indexer{store: store, libDir: libDir, sourcePath: sourcePath, speller: newSpeller(sourcePath)}
+	return &Indexer{store: store, libDir: libDir, sourcePath: sourcePath, speller: spelling.New(sourcePath)}
 }
 
 // IndexFile indexes a single file. Safe to call concurrently with other indexers
 // on the same library, but not with a concurrent full scan on the same Indexer.
 // The file is known by the path the disk lists it by.
 func (idx *Indexer) IndexFile(absPath string) error {
-	return idx.indexFile(idx.speller.asListed(absPath))
+	return idx.indexFile(idx.speller.AsListed(absPath))
 }
 
 // NewPhotos returns the number of new photos indexed since this Indexer was created.
@@ -580,7 +581,7 @@ func (idx *Indexer) resolveSubfolder(subfolder string) (string, string) {
 	if candidate != idx.sourcePath && !strings.HasPrefix(candidate, idx.sourcePath+string(filepath.Separator)) {
 		return "", "invalid subfolder path"
 	}
-	return idx.speller.asListed(candidate), ""
+	return idx.speller.AsListed(candidate), ""
 }
 
 // RunRegenerateMissingPreviewsInFolder generates thumbnails for photos inside

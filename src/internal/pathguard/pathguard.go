@@ -3,6 +3,8 @@ package pathguard
 import (
 	"path/filepath"
 	"strings"
+
+	"huepattl.de/unterlumen/internal/spelling"
 )
 
 // withTrailingSeparator returns root with exactly one trailing path
@@ -20,7 +22,9 @@ func withTrailingSeparator(root string) string {
 
 // SafePath resolves a relative path within root and ensures it doesn't escape
 // the boundary via symlinks or path traversal. Returns the absolute path or
-// (_, false) if the path is invalid or escapes root.
+// (_, false) if the path is invalid or escapes root. Names come out as the disk
+// spells them: a folder on a share, asked for by the other spelling of its ö, is
+// found once and gone the next moment.
 func SafePath(root, relative string) (string, bool) {
 	// Resolve symlinks in root itself so prefix comparisons work on real paths.
 	resolvedRoot, err := filepath.EvalSymlinks(root)
@@ -37,7 +41,7 @@ func SafePath(root, relative string) (string, bool) {
 		return "", false
 	}
 
-	full := filepath.Join(resolvedRoot, cleaned)
+	full := spelling.AsListed(resolvedRoot, filepath.Join(resolvedRoot, cleaned))
 
 	resolved, err := filepath.EvalSymlinks(full)
 	if err != nil {
@@ -92,7 +96,7 @@ func Inside(root, abs string) (string, bool) {
 	if err != nil {
 		resolvedRoot = root
 	}
-	resolved, err := filepath.EvalSymlinks(filepath.Clean(abs))
+	resolved, err := filepath.EvalSymlinks(spelling.AsListed(resolvedRoot, filepath.Clean(abs)))
 	if err != nil {
 		return "", false
 	}

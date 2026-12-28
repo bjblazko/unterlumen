@@ -102,7 +102,7 @@ func (m *Manager) arrivalIndexer(id string) *Indexer {
 }
 
 func (idx *Indexer) addArrival(a arrival) {
-	a.path = idx.speller.asListed(a.path)
+	a.path = idx.speller.AsListed(a.path)
 	if a.from != "" {
 		_ = idx.store.MovePathCache(a.from, a.path)
 	}
